@@ -1,0 +1,3847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Gestión de Dispositivos</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ── */
+:root {
+  --c-bg:       #F7F6F3;
+  --c-surface:  #FFFFFF;
+  --c-border:   #E8E4DE;
+  --c-border2:  #D4CFCA;
+  --c-text:     #1A1916;
+  --c-text2:    #6B6760;
+  --c-text3:    #9B9892;
+  --c-accent:   #2D6A4F;
+  --c-accent2:  #1B4332;
+  --c-accent-l: #EBF5F0;
+  --c-accent-m: #C7E5D8;
+  --r-sm:       6px;
+  --r-md:       10px;
+  --r-lg:       14px;
+  --shadow-xs:  0 1px 3px rgba(26,25,22,.06);
+  --shadow-sm:  0 2px 8px rgba(26,25,22,.08);
+  --shadow-md:  0 8px 24px rgba(26,25,22,.12);
+  --shadow-lg:  0 20px 60px rgba(26,25,22,.18);
+  --font:       'DM Sans', system-ui, sans-serif;
+  --mono:       'DM Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--c-bg);color:var(--c-text);-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--c-border2);border-radius:10px}
+.tbl-scroll-wrap{overflow-x:auto;overflow-y:visible;}
+.tbl-scroll-wrap::-webkit-scrollbar{height:8px}
+.tbl-scroll-wrap::-webkit-scrollbar-track{background:#f1f1f1;border-radius:4px}
+.tbl-scroll-wrap::-webkit-scrollbar-thumb{background:#aaa;border-radius:4px}
+input,select,textarea,button{font-family:inherit}
+/* ── Legend pills dark mode ── */
+.leg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #3D3B38;
+}
+body.dark .leg-pill {
+  border-color: #737170;
+  background: #565452;
+  color: #ECEAE6;
+}
+.leg-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid #ccc;
+  display: inline-block;
+  flex-shrink: 0;
+}
+body.dark .leg-swatch { border-color: #7A7876; }
+.leg-swatch-rg { background: #d4edda; }
+.leg-swatch-ro { background: #ffe0b2; }
+.leg-swatch-ry { background: #fff9c4; }
+.leg-swatch-rw { background: #ffffff; }
+.leg-swatch-rp { background: #ede9fe; }
+body.dark .leg-swatch-rg { background: #3A5040; }
+body.dark .leg-swatch-ro { background: #503C2C; }
+body.dark .leg-swatch-ry { background: #4A452C; }
+body.dark .leg-swatch-rw { background: #565452; }
+body.dark .leg-swatch-rp { background: #2A1F3D; }
+
+
+/* ── Hover cards ── */
+.hov{transition:box-shadow .15s,transform .15s,border-color .15s;cursor:pointer}
+.hov:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)!important;border-color:var(--c-accent-m)!important}
+
+/* ── Main table ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.tbl thead{position:sticky;top:0;z-index:3;}
+.tbl th{
+  background:#ECEAE6;
+  color:#3A3730;
+  padding:8px 10px;
+  text-align:left;
+  white-space:nowrap;
+  cursor:pointer;
+  user-select:none;
+  font-weight:600;
+  font-size:11px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  border-bottom:none;
+  box-shadow:inset 0 -2px 0 #D4CFCA;
+}
+.tbl th:hover{background:#DDDAD5;color:#1A1916}
+.tbl td{
+  padding:6px 10px;
+  border-bottom:1px solid var(--c-border);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  vertical-align:middle;
+  background:var(--c-surface);
+}
+.tbl tr:hover td{background:#F9F8F5}
+.frow th{padding:4px 6px;background:#E4E2DE;border-bottom:1px solid #D4CFCA;}
+.frow input{
+  width:100%;padding:4px 7px;
+  border:1px solid #D4CFCA;
+  border-radius:4px;
+  background:#F7F6F3;
+  color:#3A3730;
+  font-size:11px;outline:none;
+}
+.frow input::placeholder{color:#A8A5A0}
+.frow input:focus{border-color:var(--c-accent);background:#fff}
+
+/* ── Row status colors (softer) ── */
+.rg td{background:#EEF7F2}
+.ro td{background:#FEF5EE}
+.ry td{background:#FEFCE8}
+.rp td{background:#F5F0FF}
+.rw td{background:var(--c-surface)}
+.rx td{background:#F3F4F6}
+.rf td{background:var(--c-surface);color:#C0392B}
+.rf .ni{background:#EEECE8!important;color:#9B9892!important;font-style:italic}
+.rg .ni,.ro .ni,.ry .ni,.rw .ni,.rp .ni,.rx .ni{background:#EEECE8!important;color:#9B9892!important;font-style:italic}
+
+/* ── Dark mode ── */
+body.dark {
+  --c-bg:       #424140;
+  --c-surface:  #4E4C4A;
+  --c-border:   #626060;
+  --c-border2:  #737170;
+  --c-text:     #ECEAE6;
+  --c-text2:    #B0ADAA;
+  --c-text3:    #8A8885;
+  --c-accent:   #4ABA84;
+  --c-accent2:  #2D6A4F;
+  --c-accent-l: #354D42;
+  --c-accent-m: #3A5C4A;
+  --shadow-xs:  0 1px 3px rgba(0,0,0,.18);
+  --shadow-sm:  0 2px 8px rgba(0,0,0,.24);
+  --shadow-md:  0 8px 24px rgba(0,0,0,.32);
+  --shadow-lg:  0 20px 60px rgba(0,0,0,.44);
+}
+body.dark .tbl th{background:#565452;color:rgba(255,255,255,.85);box-shadow:inset 0 -2px 0 #737170}
+body.dark .tbl th:hover{background:#626060;color:#fff}
+body.dark .tbl td{background:#4E4C4A}
+body.dark .tbl tr:hover td{background:#565452}
+body.dark .frow th{background:#424140;border-bottom-color:#626060}
+body.dark .frow input{background:#424140;border-color:#626060;color:rgba(255,255,255,.85)}
+body.dark .frow input::placeholder{color:#8A8885}
+body.dark .frow input:focus{border-color:var(--c-accent);background:#3A4E44}body.dark .rg td{background:#3A5040}
+body.dark .ro td{background:#503C2C}
+body.dark .ry td{background:#4A452C}
+body.dark .rp td{background:#2A1F3D}
+body.dark .rw td{background:#4E4C4A}
+body.dark .rx td{background:#3A3938}
+body.dark .rf td{background:#4E4C4A;color:#E07060}
+body.dark .rf .ni{background:#565452!important;color:#8A8885!important}
+body.dark .rg .ni,body.dark .ro .ni,body.dark .ry .ni,body.dark .rw .ni,body.dark .rp .ni,body.dark .rx .ni{background:#565452!important;color:#8A8885!important}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+  <!-- Icono app + PWA -->
+  <link rel="apple-touch-icon" href="https://lolanaturkenva.github.io/gestio-dispositius/icon-192.png">
+  <link rel="icon" type="image/png" href="https://lolanaturkenva.github.io/gestio-dispositius/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gestió Disp.">
+  <meta name="theme-color" content="#40916C">
+  <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjogIkdlc3RpXHUwMGYzIGRlIERpc3Bvc2l0aXVzIiwgInNob3J0X25hbWUiOiAiR2VzdGlcdTAwZjMgRGlzcC4iLCAic3RhcnRfdXJsIjogIi9nZXN0aW8tZGlzcG9zaXRpdXMvIiwgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNFNUU3RUIiLCAidGhlbWVfY29sb3IiOiAiIzQwOTE2QyIsICJpY29ucyI6IFt7InNyYyI6ICJodHRwczovL2xvbGFuYXR1cmtlbnZhLmdpdGh1Yi5pby9nZXN0aW8tZGlzcG9zaXRpdXMvaWNvbi0xOTIucG5nIiwgInR5cGUiOiAiaW1hZ2UvcG5nIiwgInNpemVzIjogIjE5MngxOTIifSwgeyJzcmMiOiAiaHR0cHM6Ly9sb2xhbmF0dXJrZW52YS5naXRodWIuaW8vZ2VzdGlvLWRpc3Bvc2l0aXVzL2ljb24tNTEyLnBuZyIsICJ0eXBlIjogImltYWdlL3BuZyIsICJzaXplcyI6ICI1MTJ4NTEyIn1dfQ==">
+</head>
+<body>
+<div id="root"></div>
+<script>const DB={"movements":[],"employees":[],"phoneLines":[]};</script>
+<script type="text/babel">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const {useState, useMemo, useCallback} = React;
+
+// ─── Sistema de idioma ────────────────────────────────────────────────────────
+var _LANG = { current: 'es' };
+function setLang(l) { _LANG.current = l; }
+function getLang() { return _LANG.current; }
+
+const TRANSLATIONS = {
+  es: {
+    appTitle: 'GESTIÓN DE DISPOSITIVOS',
+    btnIA: '🤖 Consulta IA',
+    btnIAClose: '🤖 Cerrar chat',
+    btnDirectory: '📞 Directorio',
+    btnEmployees: '👥 Empleados',
+    btnDevices: '📦 Dispositivos',
+    btnAddMov: 'Movimiento',
+    btnExcel: '↓ Excel',
+    btnSave: '💾 Guardar app',
+    viewEmployees: 'Por empleado',
+    viewMovements: 'Movimientos',
+    dirTitle: '📞 Directorio Telefónico',
+    dirWorker: 'TRABAJADOR',
+    dirLine: 'LÍNEA',
+    dirExt: 'EXT',
+    dirPrint: '🖨 Imprimir',
+    dirFooter: 'Los datos mostrados corresponden al último movimiento MÓVIL de cada empleado/a activo/a. Actualiza los movimientos para reflejar cambios de línea.',
+    dirGroupXofer: '🚛 XÒFER',
+    dirGroupOficina: '🏢 OFICINA / COMERCIAL / PRODUCCIÓ',
+    activeEmps: '👤 Empleados activos',
+    inactiveEmps: '⚠️ Ya no activos — material sin devolver',
+    hide: 'Ocultar',
+    show: 'Mostrar',
+    searchEmp: 'Buscar empleado o dispositivo...',
+    allDevices: '📱🖨 Todos',
+    onlyMobiles: '📱 Solo móviles',
+    onlyPrinters: '🖨 Solo impresoras',
+    noDevices: 'Sin dispositivos asignados actualmente',
+    addMov: 'Mov',
+    activeCount: (a,i) => `${a} activos · ${i} inactivos con material`,
+    inactive: 'Ya no activo',
+    empDeviceLabel: (n) => `Empleado ya no activo · ${n} dispositivo${n!==1?"s":""} sin devolver`,
+    langBtn: 'CA',
+    langLabel: 'Idioma',
+    // ST labels
+    st_con_empleado: 'Con empleado activo', st_con_empleado_short: 'Activo',
+    st_disponible: 'Disponible en oficina', st_disponible_short: 'Disponible',
+    st_madrid: 'En Madrid', st_madrid_short: 'Madrid',
+    st_reparacion: 'Reparación', st_reparacion_short: 'Reparac.',
+    st_pendiente: 'Pendiente', st_pendiente_short: 'Pendiente',
+    st_no_devuelto: 'No devuelto', st_no_devuelto_short: 'No devuelto',
+    st_fuera: 'Fuera de servicio', st_fuera_short: 'F.servicio',
+    st_otro: 'Sin datos', st_otro_short: 'Sin datos',
+    // GRUPOS labels/desc
+    g_disponible: 'Disponible en oficina', g_disponible_desc: 'Devueltos, nuevos y reparados listos para asignar',
+    g_no_devuelto: 'No devueltos', g_no_devuelto_desc: 'Asignados a empleados ya no activos sin devolución',
+    g_fuera: 'Fuera de servicio', g_fuera_desc: 'Dispositivos fuera de servicio',
+    g_reparacion: 'Reparación', g_reparacion_desc: 'En el taller o pendientes de gestión',
+    g_madrid: 'En Madrid', g_madrid_desc: 'Enviados a la delegación de Madrid',
+    g_desconocido: 'Ubicación desconocida', g_desconocido_desc: 'Último movimiento sin estado reconocido',
+    empDeviceNoReturn: (n) => `Empleado ya no activo · ${n} dispositivo${n!==1?"s":""} sin devolver`,
+    colColors:'Colores:', colClearFilters:'Limpiar filtros',
+    colFrom:'De:', colTo:'a:', colMovs:'movimientos',
+    colActivo:'ACTIVO', colInactivo:'INACTIVO',
+    colLegendEntrega:'Entrega a empleado activo',
+    colLegendDevuelto:'Devuelto / Empleado inactivo',
+    colLegendPdteRecibir:'Pendiente de recibir',
+    colLegendPendiente:'Pendiente / En reparación',
+    colLegendStock:'Nuevo / Stock / Madrid',
+    colFecha:'Fecha', colEmpleado:'Empleado', colTipoEmp:'Tipo Emp.',
+    colEstEmp:'Est. Emp.', colDisp:'Dispositivo', colModelo:'Modelo',
+    colSerie:'Nº Serie', colLinea:'Línea', colExt:'Ext.',
+    colImei1:'IMEI 1', colImei2:'IMEI 2', colObs:'Observaciones',
+    colEmail:'Email', colUbFuera:'Ub./Fuera serv.',
+    filterPlaceholder:'Filtrar…',
+  },
+  ca: {
+    appTitle: 'GESTIÓ DE DISPOSITIUS',
+    btnIA: '🤖 Consulta IA',
+    btnIAClose: '🤖 Tancar xat',
+    btnDirectory: '📞 Directori',
+    btnEmployees: '👥 Empleats',
+    btnDevices: '📦 Dispositius',
+    btnAddMov: 'Moviment',
+    btnExcel: '↓ Excel',
+    btnSave: '💾 Desar app',
+    viewEmployees: 'Per empleat',
+    viewMovements: 'Moviments',
+    dirTitle: '📞 Directori Telefònic',
+    dirWorker: 'TREBALLADOR/A',
+    dirLine: 'LÍNIA',
+    dirExt: 'EXT',
+    dirPrint: '🖨 Imprimir',
+    dirFooter: 'Les dades mostrades corresponen a l\'últim moviment MÒBIL de cada empleat/ada actiu/va. Actualitza els moviments per reflectir canvis de línia.',
+    dirGroupXofer: '🚛 XÒFER',
+    dirGroupOficina: '🏢 OFICINA / COMERCIAL / PRODUCCIÓ',
+    activeEmps: '👤 Empleats actius',
+    inactiveEmps: '⚠️ Ja no actius — material sense retornar',
+    hide: 'Amagar',
+    show: 'Mostrar',
+    searchEmp: 'Cercar empleat o dispositiu...',
+    allDevices: '📱🖨 Tots',
+    onlyMobiles: '📱 Només mòbils',
+    onlyPrinters: '🖨 Només impressores',
+    noDevices: 'Sense dispositius assignats actualment',
+    addMov: 'Mov',
+    activeCount: (a,i) => `${a} actius · ${i} inactius amb material`,
+    inactive: 'Ja no actiu',
+    empDeviceLabel: (n) => `Empleat/da ja no actiu/va · ${n} dispositiu${n!==1?"s":""} sense retornar`,
+    langBtn: 'ES',
+    langLabel: 'Idioma',
+    // ST labels
+    st_con_empleado: 'Amb empleat actiu', st_con_empleado_short: 'Actiu',
+    st_disponible: 'Disponible a oficina', st_disponible_short: 'Disponible',
+    st_madrid: 'A Madrid', st_madrid_short: 'Madrid',
+    st_reparacion: 'Reparació', st_reparacion_short: 'Reparac.',
+    st_pendiente: 'Pendent', st_pendiente_short: 'Pendent',
+    st_no_devuelto: 'No retornat', st_no_devuelto_short: 'No retornat',
+    st_fuera: 'Fora de servei', st_fuera_short: 'F.servei',
+    st_otro: 'Sense dades', st_otro_short: 'Sense dades',
+    // GRUPOS labels/desc
+    g_disponible: 'Disponible a oficina', g_disponible_desc: 'Retornats, nous i reparats llestos per assignar',
+    g_no_devuelto: 'No retornats', g_no_devuelto_desc: 'Assignats a empleats ja no actius sense devolució',
+    g_fuera: 'Fora de servei', g_fuera_desc: 'Dispositius fora de servei',
+    g_reparacion: 'Reparació', g_reparacion_desc: 'Al taller o pendents de gestió',
+    g_madrid: 'A Madrid', g_madrid_desc: 'Enviats a la delegació de Madrid',
+    g_desconocido: 'Ubicació desconeguda', g_desconocido_desc: 'Últim moviment sense estat reconegut',
+    empDeviceNoReturn: (n) => `Empleat/da ja no actiu/va · ${n} dispositiu${n!==1?"s":""} sense retornar`,
+    colColors:'Colors:', colClearFilters:'Netejar filtres',
+    colFrom:'De:', colTo:'a:', colMovs:'moviments',
+    colActivo:'ACTIU', colInactivo:'INACTIU',
+    colLegendEntrega:'Lliurament a empleat actiu',
+    colLegendDevuelto:'Retornat / Empleat inactiu',
+    colLegendPdteRecibir:'Pendent de rebre',
+    colLegendPendiente:'Pendent / En reparació',
+    colLegendStock:'Nou / Estoc / Madrid',
+    colFecha:'Data', colEmpleado:'Empleat', colTipoEmp:'Tipus Emp.',
+    colEstEmp:'Est. Emp.', colDisp:'Dispositiu', colModelo:'Model',
+    colSerie:'Nº Sèrie', colLinea:'Línia', colExt:'Ext.',
+    colImei1:'IMEI 1', colImei2:'IMEI 2', colObs:'Observacions',
+    colEmail:'Email', colUbFuera:'Ub./Fora serv.',
+    filterPlaceholder:'Filtrar…',
+  }};
+function T(key, ...args) {
+  var d = TRANSLATIONS[_LANG.current] || TRANSLATIONS.es;
+  var v = d[key];
+  if (typeof v === 'function') return v(...args);
+  return v !== undefined ? v : (TRANSLATIONS.es[key] || key);
+}
+
+
+// Normalización
+function norm(s) {
+  return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+// ─── Autocomplete helpers ───────────────────────────────────────────────────
+
+// Extract unique non-empty values for a given field from movements
+function getSuggestions(field, movements, tipoDispositivo) {
+  var seen = {};
+  var out = [];
+  var src = movements || DB.movements;
+  src.forEach(function(m) {
+    // For device-specific fields, only suggest matching device type
+    if (tipoDispositivo && (field === "serie" || field === "imei1" || field === "imei2" || field === "linea" || field === "ext")) {
+      if (m.tipo_dispositivo && m.tipo_dispositivo !== tipoDispositivo) return;
+    }
+    var v = (m[field] || "").toString().trim();
+    if (!v) return;
+    var nv = norm(v);
+    if (!seen[nv]) { seen[nv] = true; out.push(v); }
+  });
+  return out.sort(function(a, b) { return a.localeCompare(b); });
+}
+
+// Given a serie, return the most recent {imei1, imei2} found in movements
+function getImeisBySerie(serie, movements) {
+  var src = movements || DB.movements;
+  if (!serie) return null;
+  var ns = norm(serie);
+  // Walk in reverse (last movement wins)
+  for (var i = src.length - 1; i >= 0; i--) {
+    var m = src[i];
+    if (norm(m.serie || "") === ns && (m.imei1 || m.imei2)) {
+      return {imei1: m.imei1 || "", imei2: m.imei2 || ""};
+    }
+  }
+  return null;
+}
+
+// Given a serie, return the most recent modelo found in movements
+function getModeloBySerie(serie, movements) {
+  var src = movements || DB.movements;
+  if (!serie) return null;
+  var ns = norm(serie);
+  for (var i = src.length - 1; i >= 0; i--) {
+    var m = src[i];
+    if (norm(m.serie || "") === ns && m.modelo) {
+      return m.modelo;
+    }
+  }
+  return null;
+}
+
+
+function AutocompleteInput(props) {
+  var value = props.value, onChange = props.onChange, style = props.style;
+  var suggestions = props.suggestions || [];
+  var placeholder = props.placeholder || "";
+  var type = props.type || "text";
+  var inputRef = React.useRef(null);
+  var [open, setOpen] = useState(false);
+  var [highlighted, setHighlighted] = useState(-1);
+
+  var filtered = React.useMemo(function() {
+    if (!value || value.length < 1) return [];
+    var q = norm(value);
+    return suggestions
+      .filter(function(s) {
+        var ns = norm(s);
+        return ns.indexOf(q) !== -1 && ns !== q;
+      })
+      .slice(0, 10);
+  }, [value, suggestions]);
+
+  function select(s) {
+    onChange(s);
+    setOpen(false);
+    setHighlighted(-1);
+  }
+
+  function handleKey(e) {
+    if (!open || filtered.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlighted(function(h) { return Math.min(h + 1, filtered.length - 1); });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlighted(function(h) { return Math.max(h - 1, -1); });
+    } else if (e.key === "Enter" && highlighted >= 0) {
+      e.preventDefault();
+      select(filtered[highlighted]);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+      setHighlighted(-1);
+    }
+  }
+
+  var showDropdown = open && filtered.length > 0;
+
+  return (
+    <div style={{position:"relative", width:"100%"}}>
+      <input
+        ref={inputRef}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        style={style}
+        onChange={function(e) { onChange(e.target.value); setOpen(true); setHighlighted(-1); }}
+        onFocus={function() { setOpen(true); }}
+        onBlur={function() { setTimeout(function() { setOpen(false); }, 150); }}
+        onKeyDown={handleKey}
+        autoComplete="off"
+      />
+      {showDropdown && (
+        <div style={{
+          position:"absolute", top:"100%", left:0, right:0, zIndex:9999,
+          background:"#fff", border:"1px solid #3b82f6", borderTop:"none",
+          borderRadius:"0 0 7px 7px", maxHeight:220, overflowY:"auto",
+          boxShadow:"0 6px 18px rgba(0,0,0,.15)"
+        }}>
+          {filtered.map(function(s, i) {
+            var isHl = i === highlighted;
+            return (
+              <div
+                key={s}
+                onMouseDown={function(e) { e.preventDefault(); select(s); }}
+                onMouseEnter={function() { setHighlighted(i); }}
+                style={{
+                  padding:"7px 11px", fontSize:12, cursor:"pointer",
+                  background: isHl ? "#eff6ff" : "#fff",
+                  color: isHl ? "#1d4ed8" : "#374151",
+                  borderBottom: i < filtered.length - 1 ? "1px solid #f1f5f9" : "none",
+                  fontFamily: (s.length > 8 && /^[A-Z0-9]+$/.test(s.replace(/\s/g,""))) ? "monospace" : "inherit",
+                  display:"flex", alignItems:"center", gap:6
+                }}
+              >
+                <span style={{color:"#93c5fd", fontSize:10}}>↩</span>
+                {s}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── End Autocomplete ────────────────────────────────────────────────────────
+
+// Lista de activos — array mutable, sincronizado con estado React de App
+var ACTIVE_LIST = DB.employees.slice();
+var ACTIVE_SET = new Set(ACTIVE_LIST.map(function(e) { return norm(e); }));
+
+function refreshActiveSet() {
+  ACTIVE_SET = new Set(ACTIVE_LIST.map(function(e) { return norm(e); }));
+}
+
+function isActive(t) {
+  var n = norm(t || "");
+  return ACTIVE_SET.has(n);
+}
+
+// Palabras que indican rotura
+var BROKEN = ["no funciona","rota","roto","trencada","no carga","no enciende",
+  "l'aigua","al agua","a l'aigua","destroza","pantalla rota","pantalla trencada",
+  "ja no funciona","no la pueden reparar","no tienen recambios"];
+
+function isBroken(obs) {
+  var o = norm(obs || "");
+  return BROKEN.some(function(w) { return o.indexOf(w) !== -1; });
+}
+
+// Estado del dispositivo según último movimiento
+function getStatus(m) {
+  if (!m) return "otro";
+  var t = norm(m.titular || "");
+  var obs = m.obs || "";
+  var te = m.tipo_empleado;
+  // Prioridad 1: "Fuera de servicio" explícito en el titular
+  if (t === "fuera de servicio") return "fuera";
+  // Prioridad 2: si tiene tipo_empleado, siempre es del empleado
+  if (te) return isActive(m.titular || "") ? "con_empleado" : "no_devuelto";
+  if (t.indexOf("pendiente de enviar") !== -1 || t.indexOf("pendiente enviar") !== -1) return "pendiente_enviar";
+  if (/envio.{0,5}a.{0,5}reparar|enviado.{0,5}a.{0,5}reparar/.test(t) || t === "reparar" || t === "reparar?") return "reparacion";
+  if (t.indexOf("retorna para reparar") !== -1) return "reparacion";
+  if (t.indexOf("pendiente reparar") !== -1) return "pendiente";
+  if (/pendiente.{0,5}de.{0,5}recibir.{0,5}reparad|pendiente.{0,5}recibir.{0,5}reparad/.test(t)) return "pendiente";
+  if (t === "reparada" || t === "reparado") return "disponible";
+  if (t.indexOf("madrid") !== -1) return "madrid";
+  // ⚠️ "pendiente de recibir" → No devueltos (morado) — distinto de "pendiente reparar" / "pendiente recibir reparad*"
+  if (t === "pendiente de recibir") return "pendiente_recibir";
+  if (t.startsWith("pendiente")) return "pendiente";
+  if (/devuelt|devuelv|retorna/.test(t)) return "disponible";
+  if (t === "nueva" || t === "nuevo" || t === "nova" || t.startsWith("preparad")) return "disponible";
+  if (t.startsWith("nueva ") || t.startsWith("nuevo ") || t.startsWith("nova ")) return "disponible";
+  return "otro";
+}
+
+// Código de color por movimiento
+// hist = array de movimientos del mismo dispositivo, ordenados por fecha/id ASC
+// Si se pasa hist, el naranja se aplica a entregas a empleado activo que tienen
+// una devolución/retorno posterior, en vez de al propio movimiento de devolución.
+function getRowColor(m, hist) {
+  var t = norm(m.titular || "");
+  var te = m.tipo_empleado;
+
+  // Fuera de servicio → texto rojo
+  if (norm(m.titular || "") === "fuera de servicio") return "rf";
+
+  // Movimiento con tipo_empleado (entrega a empleado)
+  if (te) {
+    if (!isActive(m.titular || "")) return "ro"; // empleado inactivo → naranja
+    // Empleado activo: verde salvo que haya un movimiento posterior de devolución/retorno
+    if (hist) {
+      var idx = hist.indexOf(m);
+      if (idx === -1) {
+        // Buscar por id
+        for (var i = 0; i < hist.length; i++) { if (hist[i].id === m.id) { idx = i; break; } }
+      }
+      if (idx !== -1 && idx < hist.length - 1) {
+        // Hay movimientos posteriores: ¿alguno es devolución/disponible?
+        for (var j = idx + 1; j < hist.length; j++) {
+          var nt = norm(hist[j].titular || "");
+          if (/devuelt|devuelv|retorna/.test(nt) ||
+              nt === "reparada" || nt === "reparado" ||
+              nt === "nueva" || nt === "nuevo" || nt === "nova" ||
+              nt.startsWith("preparad") ||
+              nt === "fuera de servicio" ||
+              nt.indexOf("madrid") !== -1 ||
+              /envio.{0,8}reparar|enviar.{0,8}reparar/.test(nt) ||
+              (hist[j].tipo_empleado && hist[j].id !== m.id)) {
+            return "ro"; // esta entrega quedó superada → naranja
+          }
+        }
+      }
+    }
+    return "rg"; // entrega activa vigente → verde
+  }
+
+  // Solo movimientos SIN tipo_empleado pueden volverse grises
+  var hasLater = _hasLaterMov(m, hist);
+
+  // Devoluciones, retornos, reparadas → blanco si son el último mov, gris si hay uno posterior
+  if (/devuelt|devuelv|retorna/.test(t)) return hasLater ? "rx" : "rw";
+  if (t === "reparada" || t === "reparado") return hasLater ? "rx" : "rw";
+  if (t === "nueva" || t === "nuevo" || t === "nova" || t.startsWith("preparad")) return hasLater ? "rx" : "rw";
+
+  // Pendiente de recibir → morado si es el último, gris si hay uno posterior
+  if (t === "pendiente de recibir") return hasLater ? "rx" : "rp";
+
+  // Pendiente / reparación → amarillo si es el último, gris si hay uno posterior
+  if (/envio.{0,5}a.{0,5}reparar|enviado.{0,5}a.{0,5}reparar/.test(t) || t === "reparar" || t === "reparar?"
+    || t.indexOf("pendiente reparar") !== -1 || t.startsWith("pendiente")) return hasLater ? "rx" : "ry";
+
+  return hasLater ? "rx" : "rw";
+}
+
+// Devuelve true si hay un movimiento posterior del mismo dispositivo
+function _hasLaterMov(m, hist) {
+  if (!hist || !m) return false;
+  var idx = -1;
+  for (var i = 0; i < hist.length; i++) { if (hist[i].id === m.id) { idx = i; break; } }
+  return idx !== -1 && idx < hist.length - 1;
+}
+
+function getRowHex(m, hist) {
+  var c = getRowColor(m, hist);
+  if (c === "rg") return "#d4edda";
+  if (c === "ro") return "#ffe0b2";
+  if (c === "ry") return "#fff9c4";
+  if (c === "rp") return "#ede9fe";
+  return "#ffffff";
+}
+
+// Helper: detecta si el tema oscuro está activo
+function isDark() { return document.body.classList.contains('dark'); }
+
+// Paleta de estados para tema oscuro
+var ST_DARK = {
+  con_empleado: {label:"Con empleado activo",    short:"Activo",     color:"#52C98A", bg:"#243A2E", border:"#3A6A4A", icon:"👤"},
+  disponible:   {label:"Disponible en oficina",   short:"Disponible", color:"#38BDF8", bg:"#1E3040", border:"#2A5570", icon:"✅"},
+  madrid:       {label:"En Madrid",               short:"Madrid",     color:"#60A5FA", bg:"#1E2D50", border:"#2A4580", icon:"🏙"},
+  reparacion:   {label:"En reparación",           short:"Reparac.",   color:"#FB923C", bg:"#46270F", border:"#6A3A20", icon:"🛠"},
+  pendiente:    {label:"Pendiente de recibir reparados", short:"Pdte. recibir rep.",  color:"#FBBF24", bg:"#3F320A", border:"#6A5010", icon:"⏳"},
+  pendiente_enviar: {label:"Pendiente de enviar a reparar", short:"Pdte. enviar", color:"#FCA5A5", bg:"#46270F", border:"#6A3A20", icon:"📦"},
+  no_devuelto:      {label:"No devuelto",             short:"No devuelto",    color:"#C084FC", bg:"#3D2460", border:"#6B3A9A", icon:"⚠️"},
+  pendiente_recibir:{label:"Pendiente de recibir",    short:"Pdte. recibir",  color:"#C084FC", bg:"#3D2460", border:"#6B3A9A", icon:"📥"},
+  fuera:            {label:"Fuera de servicio",        short:"F.servicio",     color:"#F87171", bg:"#421A1A", border:"#6A2A2A", icon:"🚫"},
+  otro:             {label:"Sin datos",               short:"Sin datos",       color:"#A0A0A0", bg:"#484644", border:"#626060", icon:"❓"},
+};
+
+// Devuelve la paleta ST adaptada al tema activo
+function getST() { return isDark() ? ST_DARK : ST; }
+
+var ST = {
+  con_empleado:     {label:"Con empleado activo",   short:"Activo",         color:"#16a34a", bg:"#dcfce7", border:"#86efac", icon:"👤"},
+  disponible:       {label:"Disponible en oficina",  short:"Disponible",    color:"#0891b2", bg:"#e0f2fe", border:"#7dd3fc", icon:"✅"},
+  madrid:           {label:"En Madrid",              short:"Madrid",        color:"#2563eb", bg:"#dbeafe", border:"#93c5fd", icon:"🏙"},
+  reparacion:       {label:"En reparación",          short:"Reparac.",      color:"#ea580c", bg:"#ffedd5", border:"#fdba74", icon:"🛠"},
+  pendiente:        {label:"Pendiente de recibir reparados", short:"Pdte. recibir rep.", color:"#d97706", bg:"#fef3c7", border:"#fcd34d", icon:"⏳"},
+  pendiente_enviar: {label:"Pendiente de enviar a reparar",  short:"Pdte. enviar",  color:"#c2410c", bg:"#fff7ed", border:"#fed7aa", icon:"📦"},
+  no_devuelto:      {label:"No devuelto",            short:"No devuelto",   color:"#7c3aed", bg:"#f5f3ff", border:"#c4b5fd", icon:"⚠️"},
+  pendiente_recibir:{label:"Pendiente de recibir",   short:"Pdte. recibir", color:"#7c3aed", bg:"#f5f3ff", border:"#c4b5fd", icon:"📥"},
+  fuera:            {label:"Fuera de servicio",       short:"F.servicio",   color:"#b91c1c", bg:"#fef2f2", border:"#fca5a5", icon:"🚫"},
+  otro:             {label:"Sin datos",              short:"Sin datos",      color:"#9ca3af", bg:"#f9fafb", border:"#e5e7eb", icon:"❓"},
+};
+
+var GRUPOS = [
+  {key:"disponible",  label:"Disponible en oficina",        desc:"Devueltos, nuevos y reparados listos para asignar", icon:"✅", statuses:["disponible"]},
+  {key:"no_devuelto", label:"No devueltos",                 desc:"Asignados a empleados ya no activos sin devolución", icon:"⚠️",statuses:["no_devuelto","pendiente_recibir"]},
+  {key:"fuera",       label:"Fuera de servicio",desc:"Dispositivos fuera de servicio",  icon:"🚫",statuses:["fuera"]},
+  {key:"reparacion",  label:"Reparación",   desc:"En el taller o pendientes de gestión",              icon:"🛠",iconColor:"#ea580c",statuses:["pendiente_enviar","reparacion","pendiente"]},
+  {key:"madrid",      label:"En Madrid",                    desc:"Enviados a la delegación de Madrid",                icon:"🏙",iconColor:"#2563eb",statuses:["madrid"]},
+];
+
+// Override getGRUPOS to include iconColor for accent-colored tabs
+function getGRUPOS() {
+  return [
+    { key:"disponible",  label:T("g_disponible"),  desc:T("g_disponible_desc"),  icon:"✅", statuses:["disponible"] },
+    { key:"no_devuelto", label:T("g_no_devuelto"), desc:T("g_no_devuelto_desc"), icon:"⚠️", statuses:["no_devuelto","pendiente_recibir"] },
+    { key:"fuera",       label:T("g_fuera"),       desc:T("g_fuera_desc"),       icon:"🚫", statuses:["fuera"] },
+    { key:"reparacion",  label:T("g_reparacion"),  desc:T("g_reparacion_desc"),  icon:"🛠", iconColor:"#ea580c", statuses:["pendiente_enviar","reparacion","pendiente"] },
+    { key:"madrid",      label:T("g_madrid"),      desc:T("g_madrid_desc"),      icon:"🏙", iconColor:"#2563eb", statuses:["madrid"] },
+    { key:"desconocido", label:T("g_desconocido"), desc:T("g_desconocido_desc"), icon:"❓", iconColor:"#6b7280", statuses:["otro"] },
+  ];
+}
+
+
+// Helpers
+function getDuplicateSeries(movements) {
+  var sorted = movements.slice().sort(function(a,b){
+    return (a.fecha||"").localeCompare(b.fecha||"")||a.id-b.id;
+  });
+  var current = {};
+  sorted.forEach(function(m){ if(m.serie) current[m.serie]=m; });
+  var dups = new Set();
+  Object.keys(current).forEach(function(serie){
+    var last = current[serie];
+    if(!last.tipo_empleado || !isActive(last.titular||"")) return;
+    var hist = sorted.filter(function(m){return m.serie===serie;});
+    for(var i=0; i<hist.length-1; i++){
+      var hm=hist[i];
+      if(!hm.tipo_empleado || !isActive(hm.titular||"")) continue;
+      if(norm(hm.titular||"")===norm(last.titular||"")) continue;
+      var hasDevol=false;
+      for(var j=i+1; j<hist.length; j++){
+        var t2=norm(hist[j].titular||"");
+        if(/devuelt|devuelv|retorna|reparad|madrid|nueva|nuevo|nova|preparad/.test(t2)||
+           (hist[j].tipo_empleado&&norm(hist[j].titular||"")!==norm(hm.titular||""))){
+          hasDevol=true; break;
+        }
+      }
+      if(!hasDevol){dups.add(serie);break;}
+    }
+  });
+  return dups;
+}
+
+function getDevices(movements) {
+  var current = {}, history = {};
+  var sorted = movements.slice().sort(function(a, b) {
+    var fd = (a.fecha || "").localeCompare(b.fecha || "");
+    return fd !== 0 ? fd : a.id - b.id;
+  });
+  sorted.forEach(function(m) {
+    var s = m.serie;
+    if (!s) return;
+    if (!history[s]) history[s] = [];
+    history[s].push(m);
+    current[s] = m;
+  });
+  return {current: current, history: history};
+}
+
+function fmt(d) {
+  if (!d) return "—";
+  var p = d.split("-");
+  return p.length < 3 ? d : p[2] + "/" + p[1] + "/" + p[0];
+}
+
+// Export Excel con colores — usando xlsx-js-style
+function exportExcel(movements, phoneLines) {
+  phoneLines = phoneLines || [];
+  var gh = getDevices(movements);
+  var current = gh.current;
+  var history = gh.history;
+  function fmtFecha(f) {
+    if (!f) return '';
+    var p = f.split('-');
+    if (p.length === 3) return p[2]+'/'+p[1]+'/'+p[0];
+    return f;
+  }
+  var ord = ["con_empleado","disponible","madrid","reparacion","pendiente","no_devuelto","fuera","otro"];
+  var COLOR_MAP = {"rg":"D4EDDA", "ro":"FFE0B2", "ry":"FFF9C4", "rp":"EDE9FE", "rw":"FFFFFF", "rf":"FFFFFF"};
+  var RED_FG = "DC2626";
+  var HDR_BG="1E293B", HDR_FG="E2E8F0", NI_BG="E0E0E0", NI_FG="757575";
+  function cellStyle(bgRgb, fgRgb, bold, italic, mono) {
+    return {
+      fill:{fgColor:{rgb:bgRgb||"FFFFFF"}},
+      font:{color:{rgb:fgRgb||"111111"},bold:!!bold,italic:!!italic,name:"Calibri",sz:11},
+      alignment:{vertical:"center"}
+    };
+  }
+  var hdrStyle = cellStyle(HDR_BG,HDR_FG,true);
+  function cell(v,style){ return {v:v===null||v===undefined?"":String(v),t:"s",s:style}; }
+
+  var headers1=["ID","Fecha","Línea","Ext.","Nombre Empleado","Tipo Empleado","Estado Empleado","Tipo Dispositivo","Modelo","Nº Serie","IMEI 1","IMEI 2","Observaciones","Email","Ub./Fuera servicio"];
+  var aoa1=[headers1.map(function(h){return cell(h,hdrStyle);})];
+  movements.slice().sort(function(a,b){var fd=(a.fecha||"").localeCompare(b.fecha||"");return fd!==0?fd:a.id-b.id;}).forEach(function(m){
+    var empStatus=!m.tipo_empleado?"":(isActive(m.titular||"")?"ACTIVO":"INACTIVO");
+    var rowClr = getRowColor(m, history[m.serie]);
+    var isFuera = rowClr === "rf";
+    var bg=COLOR_MAP[rowClr]||"FFFFFF";
+    var fg = isFuera ? RED_FG : null;
+    var inactive=!!(m.tipo_empleado&&!isActive(m.titular||""));
+    var bs=cellStyle(bg,fg),ns=inactive?cellStyle(NI_BG,NI_FG,false,true):cellStyle(bg,fg,true),ms=cellStyle(bg,fg,false,false,true);
+    aoa1.push([cell(m.id,bs),cell(fmtFecha(m.fecha),bs),cell(m.linea,ms),cell(m.ext,bs),cell(m.titular,ns),cell(m.tipo_empleado,bs),cell(empStatus,bs),cell(m.tipo_dispositivo,bs),cell(m.modelo,bs),cell(m.serie,ms),cell(m.imei1,ms),cell(m.imei2,ms),cell(m.obs,bs),cell(m.email,bs),cell(m.ubicacion_fuera,bs)]);
+  });
+  var ws1=XLSX.utils.aoa_to_sheet(aoa1);
+  ws1["!cols"]=[{wch:6},{wch:11},{wch:13},{wch:6},{wch:22},{wch:10},{wch:10},{wch:12},{wch:22},{wch:18},{wch:20},{wch:20},{wch:40},{wch:20},{wch:18}];
+
+  var headers2=["Nº Serie","Modelo","Tipo","Estado","Titular Actual","Tipo Emp.","Estado Empleado","Línea","Ext.","IMEI 1","IMEI 2","Email","Último mov.","Observaciones"];
+  var aoa2=[headers2.map(function(h){return cell(h,hdrStyle);})];
+  Object.values(current).sort(function(a,b){var si=ord.indexOf(getStatus(a)),ti=ord.indexOf(getStatus(b));return si!==ti?si-ti:(a.titular||"").localeCompare(b.titular||"");}).forEach(function(m){
+    var empStatus=!m.tipo_empleado?"":(isActive(m.titular||"")?"ACTIVO":"INACTIVO");
+    var st=ST[getStatus(m)]||ST.otro;
+    var rowClr = getRowColor(m, history[m.serie]);
+    var isFuera = rowClr === "rf";
+    var bg=COLOR_MAP[rowClr]||"FFFFFF";
+    var fg = isFuera ? RED_FG : null;
+    var inactive=!!(m.tipo_empleado&&!isActive(m.titular||""));
+    var bs=cellStyle(bg,fg),ns=inactive?cellStyle(NI_BG,NI_FG,false,true):cellStyle(bg,fg,true),ms=cellStyle(bg,fg,false,false,true);
+    aoa2.push([cell(m.serie,ms),cell(m.modelo,bs),cell(m.tipo_dispositivo,bs),cell(st.label,bs),cell(m.titular,ns),cell(m.tipo_empleado,bs),cell(empStatus,bs),cell(m.linea,ms),cell(m.ext,bs),cell(m.imei1,ms),cell(m.imei2,ms),cell(m.email,bs),cell(fmtFecha(m.fecha),bs),cell(m.obs,bs)]);
+  });
+  var ws2=XLSX.utils.aoa_to_sheet(aoa2);
+  ws2["!cols"]=[{wch:18},{wch:22},{wch:12},{wch:22},{wch:22},{wch:10},{wch:10},{wch:13},{wch:6},{wch:20},{wch:20},{wch:20},{wch:11},{wch:40}];
+
+  // Hoja 3: Líneas PIN/PUK
+  var headers3=["Línea","Ext.","Tarifa","SIM","PIN1","PIN2","PUK1","PUK2"];
+  var aoa3=[headers3.map(function(h){return cell(h,hdrStyle);})];
+  phoneLines.forEach(function(pl){
+    var bs3=cellStyle("FFFFFF",null), ms3=cellStyle("FFFFFF",null,false,false,true);
+    aoa3.push([cell(pl.linea,ms3),cell(pl.ext,bs3),cell(pl.tarifa,bs3),cell(pl.sim,ms3),cell(pl.pin1,ms3),cell(pl.pin2,ms3),cell(pl.puk1,ms3),cell(pl.puk2,ms3)]);
+  });
+  var ws3=XLSX.utils.aoa_to_sheet(aoa3);
+  ws3["!cols"]=[{wch:13},{wch:6},{wch:30},{wch:22},{wch:8},{wch:8},{wch:10},{wch:10}];
+
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws1,"MOVIMIENTOS");
+  XLSX.utils.book_append_sheet(wb,ws2,"ESTADO ACTUAL");
+  XLSX.utils.book_append_sheet(wb,ws3,"LÍNEAS PIN-PUK");
+  var now=new Date();
+  var fname="dispositivos_"+now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")+".xlsx";
+  var wbout=XLSX.write(wb,{bookType:"xlsx",type:"base64",cellStyles:true});
+  var a=document.createElement("a");
+  a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+wbout;
+  a.download=fname;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+
+// ─── Chat con Claude ────────────────────────────────────────────────────────
+
+function ChatPanel(props) {
+  var onClose = props.onClose;
+  var movements = props.movements;
+  var devices = props.devices;
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState("");
+  var [loading, setLoading] = useState(false);
+  var messagesEndRef = React.useRef(null);
+  var inputRef = React.useRef(null);
+
+  // Scroll al último mensaje
+  React.useEffect(function() {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, loading]);
+
+  // Focus al abrir
+  React.useEffect(function() {
+    setTimeout(function() {
+      if (inputRef.current) inputRef.current.focus();
+    }, 100);
+  }, []);
+
+  // Construye un resumen compacto de los datos para el contexto
+  // ── Búsqueda inteligente local (sin API) ────────────────────────────────
+
+  function queryLocal(text) {
+    var q = norm(text);
+    var gh = getDevices(movements);
+    var current = gh.current;
+    var hist    = gh.history;
+    var lines   = [];
+
+    function dl(m) {
+      return (m.tipo_dispositivo||"?") + " " + (m.modelo||"—") +
+        (m.serie  ? " ["+m.serie+"]"  : "") +
+        (m.linea  ? " ☎"+m.linea     : "") +
+        (m.obs    ? " ("+m.obs+")"   : "");
+    }
+    function fd(d) {
+      if (!d) return "—";
+      var p = d.split("-");
+      return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : d;
+    }
+
+    // Detectar empleado mencionado
+    var empMatch = null;
+    var seenN = {};
+    var allEmps = [];
+    movements.forEach(function(m) {
+      var n = norm(m.titular||"");
+      if (n && !seenN[n]) { seenN[n]=true; allEmps.push(m.titular.trim()); }
+    });
+    ACTIVE_LIST.forEach(function(e) {
+      var n = norm(e);
+      if (!seenN[n]) { seenN[n]=true; allEmps.push(e); }
+    });
+    allEmps.forEach(function(e) {
+      var en = norm(e);
+      if (en.length>=3 && q.indexOf(en)!==-1) {
+        if (!empMatch || en.length > norm(empMatch).length) empMatch = e;
+      }
+    });
+
+    // Detectar número de línea (9 dígitos)
+    var lineaMatch = null;
+    var lineaTokens = (text.match(/\d{9}/g)||[]);
+    for (var li=0; li<lineaTokens.length; li++) {
+      var lt = lineaTokens[li];
+      if (Object.values(current).some(function(m){ return m.linea && String(m.linea).replace(/\D/g,"")===lt; })) {
+        lineaMatch = lt; break;
+      }
+      // Buscar también en todos los movimientos
+      if (!lineaMatch && movements.some(function(m){ return m.linea && String(m.linea).replace(/\D/g,"")===lt; })) {
+        lineaMatch = lt; break;
+      }
+    }
+
+    // Detectar serie/IMEI
+    var serieMatch = null;
+    var tokens = (text.match(/[A-Za-z0-9]{4,}/g)||[]);
+    for (var ti=0; ti<tokens.length; ti++) {
+      var tk = tokens[ti].toUpperCase();
+      if (hist[tk] || Object.values(current).some(function(m){ return m.imei1===tk||m.imei2===tk; })) {
+        serieMatch = tk; break;
+      }
+    }
+
+    // Intenciones
+    var wDisp  = /disponible|libre|stock|oficina/.test(q);
+    var wRep   = /repar|taller|averi|roto|rota/.test(q);
+    var wMad   = /madrid/.test(q);
+    var wNoD   = /no devuelto|sin devolver|inactivo/.test(q);
+    var wAct      = /activos|empleados activos/.test(q);
+    var wSoloNombres = /solo.*nombres|lista.*nombres|nombres.*lista|solo.*lista|listado.*nombre|nombre.*listado|solo.*nombre/.test(q);
+    var wRes   = /resumen|cuántos|cuantos|total|estadística/.test(q);
+    var wHist  = /historial|últimos|ultimos|recientes|movimientos/.test(q);
+    var wMov   = /movil|móvil|telefono|teléfono/.test(q);
+    var wImp   = /impresora|printer/.test(q);
+    var wFuera = /fuera.*servicio|estropeado/.test(q);
+
+    // — Número de línea
+    if (lineaMatch) {
+      var lineaNorm = lineaMatch.replace(/\D/g,"");
+      var devWithLinea = Object.values(current).filter(function(m){
+        return m.linea && String(m.linea).replace(/\D/g,"")===lineaNorm;
+      });
+      if (devWithLinea.length > 0) {
+        var m0 = devWithLinea[0];
+        lines.push("📞 Línea " + lineaMatch);
+        lines.push("Titular: " + (m0.titular||"—") + (m0.tipo_empleado ? " (" + m0.tipo_empleado + ")" : ""));
+        lines.push("Dispositivo: " + (m0.tipo_dispositivo||"") + " " + (m0.modelo||"—") + (m0.serie ? " ["+m0.serie+"]" : ""));
+        if (m0.ext) lines.push("Extensión: " + m0.ext);
+        if (m0.imei1) lines.push("IMEI1: " + m0.imei1 + (m0.imei2 ? " · IMEI2: " + m0.imei2 : ""));
+        var st0 = ST[getStatus(m0)] || ST.otro;
+        lines.push("Estado: " + st0.label);
+      } else {
+        // Buscar en historial
+        var movWithLinea = movements.filter(function(m){
+          return m.linea && String(m.linea).replace(/\D/g,"")===lineaNorm;
+        }).sort(function(a,b){ return (b.fecha||"").localeCompare(a.fecha||""); });
+        if (movWithLinea.length > 0) {
+          var ml = movWithLinea[0];
+          lines.push("📞 Línea " + lineaMatch + " (último movimiento)");
+          lines.push("Titular: " + (ml.titular||"—") + (ml.tipo_empleado ? " (" + ml.tipo_empleado + ")" : ""));
+          lines.push("Dispositivo: " + (ml.tipo_dispositivo||"") + " " + (ml.modelo||"—") + (ml.serie ? " ["+ml.serie+"]" : ""));
+          lines.push("Fecha: " + fd(ml.fecha));
+        } else {
+          lines.push("📞 Línea " + lineaMatch + " — no encontrada");
+        }
+      }
+      return lines.join("\n");
+    }
+
+    // — Serie / IMEI
+    if (serieMatch) {
+      var hh = hist[serieMatch] || Object.values(hist).find(function(h){
+        return h.some(function(m){ return m.imei1===serieMatch||m.imei2===serieMatch; });
+      });
+      if (hh) {
+        var last = hh[hh.length-1];
+        lines.push("📦 " + (last.serie||serieMatch) + " — " + (last.modelo||"?"));
+        lines.push("Estado: " + (ST[getStatus(last)]||ST.otro).label);
+        lines.push("Titular: " + (last.titular||"—"));
+        if (last.linea) lines.push("Línea: ☎ " + last.linea + (last.ext?" Ext."+last.ext:""));
+        if (last.imei1) lines.push("IMEI1: " + last.imei1 + (last.imei2?" · IMEI2: "+last.imei2:""));
+        lines.push("");
+        lines.push("Historial (" + hh.length + " mov.):");
+        hh.slice().reverse().slice(0,8).forEach(function(m){
+          lines.push("  "+fd(m.fecha)+" → "+(m.titular||"—")+(m.obs?" ("+m.obs+")":""));
+        });
+        if (hh.length>8) lines.push("  … y "+(hh.length-8)+" más");
+        return lines.join("\n");
+      }
+    }
+
+    // — Empleado concreto
+    if (empMatch) {
+      var en2 = norm(empMatch);
+      var devs = Object.values(current).filter(function(m){ return norm(m.titular||"")===en2; });
+      lines.push("👤 "+empMatch.toUpperCase()+" — "+(ACTIVE_SET.has(en2)?"✅ Activo":"⚠️ Ya no activo"));
+      lines.push("");
+      if (wHist) {
+        var emovs = movements.filter(function(m){ return norm(m.titular||"")===en2; })
+          .slice().sort(function(a,b){ return (b.fecha||"").localeCompare(a.fecha||""); });
+        lines.push("Historial ("+emovs.length+" mov.):");
+        emovs.slice(0,10).forEach(function(m){
+          lines.push("  "+fd(m.fecha)+" · "+(m.tipo_dispositivo||"")+" "+(m.modelo||"")+(m.serie?" ["+m.serie+"]":"")+(m.obs?" ("+m.obs+")":""));
+        });
+        return lines.join("\n");
+      }
+      if (devs.length===0) { lines.push("Sin dispositivos asignados."); return lines.join("\n"); }
+      devs.filter(function(m){ return m.tipo_dispositivo==="MOVIL"; }).forEach(function(m){
+        lines.push("📱 "+(m.modelo||"—")+(m.serie?" ["+m.serie+"]":"")+(m.linea?" ☎"+m.linea+(m.ext?" Ext."+m.ext:""):"")+(m.email?" 📧"+m.email:""));
+        if (m.imei1) lines.push("   IMEI1: "+m.imei1+(m.imei2?" · IMEI2: "+m.imei2:""));
+      });
+      devs.filter(function(m){ return m.tipo_dispositivo==="IMPRESORA"; }).forEach(function(m){
+        lines.push("🖨 "+(m.modelo||"—")+(m.serie?" ["+m.serie+"]":""));
+      });
+      return lines.join("\n");
+    }
+
+    // — Resumen
+    if (wRes) {
+      var bs = {};
+      Object.values(current).forEach(function(m){ var s=getStatus(m); bs[s]=(bs[s]||0)+1; });
+      var nM = Object.values(current).filter(function(m){ return m.tipo_dispositivo==="MOVIL"; }).length;
+      var nI = Object.values(current).filter(function(m){ return m.tipo_dispositivo==="IMPRESORA"; }).length;
+      lines.push("📊 Resumen");
+      lines.push("Dispositivos: "+Object.keys(current).length+" (📱 "+nM+" · 🖨 "+nI+")");
+      lines.push("Movimientos registrados: "+movements.length);
+      lines.push("Empleados activos: "+ACTIVE_LIST.length);
+      lines.push("");
+      lines.push("✅ Con empleado activo: "+(bs["con_empleado"]||0));
+      lines.push("📦 Disponibles: "+(bs["disponible"]||0));
+      lines.push("🏙 En Madrid: "+(bs["madrid"]||0));
+      lines.push("🛠 En reparación/pendiente: "+((bs["reparacion"]||0)+(bs["pendiente"]||0)));
+      lines.push("⚠️ No devueltos: "+(bs["no_devuelto"]||0));
+      lines.push("🚫 Fuera de servicio: "+(bs["fuera"]||0));
+      return lines.join("\n");
+    }
+
+    // — Disponibles
+    if (wDisp) {
+      var dp = Object.values(current).filter(function(m){ return getStatus(m)==="disponible"; });
+      if (wMov) dp = dp.filter(function(m){ return m.tipo_dispositivo==="MOVIL"; });
+      if (wImp) dp = dp.filter(function(m){ return m.tipo_dispositivo==="IMPRESORA"; });
+      lines.push("✅ Disponibles en oficina: "+dp.length);
+      dp.forEach(function(m){ lines.push("  · "+dl(m)); });
+      return lines.join("\n");
+    }
+
+    // — Reparación / fuera
+    if (wRep||wFuera) {
+      var sts = wFuera ? ["fuera"] : ["reparacion","pendiente","fuera"];
+      var rp = Object.values(current).filter(function(m){ return sts.indexOf(getStatus(m))!==-1; });
+      if (wMov) rp = rp.filter(function(m){ return m.tipo_dispositivo==="MOVIL"; });
+      if (wImp) rp = rp.filter(function(m){ return m.tipo_dispositivo==="IMPRESORA"; });
+      lines.push((wFuera?"🚫 Fuera de servicio":"🛠 En reparación/pendientes")+": "+rp.length);
+      rp.forEach(function(m){ lines.push("  · "+dl(m)+(m.obs?" — "+m.obs:"")); });
+      return lines.join("\n");
+    }
+
+    // — Madrid
+    if (wMad) {
+      var md = Object.values(current).filter(function(m){ return getStatus(m)==="madrid"; });
+      lines.push("🏙 En Madrid: "+md.length+" dispositivos");
+      md.forEach(function(m){ lines.push("  · "+dl(m)); });
+      return lines.join("\n");
+    }
+
+    // — No devueltos
+    if (wNoD) {
+      var nd = Object.values(current).filter(function(m){ return getStatus(m)==="no_devuelto"; });
+      lines.push("⚠️ Material no devuelto: "+nd.length);
+      nd.forEach(function(m){ lines.push("  · "+(m.titular||"?")+" → "+dl(m)); });
+      return lines.join("\n");
+    }
+
+    // — Empleados activos
+    if (wAct) {
+      var sorted = ACTIVE_LIST.slice().sort();
+      if (wSoloNombres) {
+        // Solo lista de nombres
+        lines.push("👥 Empleados activos ("+sorted.length+"):");
+        sorted.forEach(function(e){ lines.push("  · "+e); });
+      } else {
+        // Lista con dispositivos
+        lines.push("👥 Empleados activos ("+sorted.length+"):");
+        sorted.forEach(function(e){
+          var dv = Object.values(current).filter(function(m){ return norm(m.titular||"")===norm(e)&&m.tipo_empleado; });
+          lines.push("  · "+e+" — "+(dv.length>0 ? dv.map(function(m){ return (m.tipo_dispositivo==="MOVIL"?"📱":"🖨")+(m.modelo?" "+m.modelo:""); }).join(", ") : "sin dispositivos"));
+        });
+      }
+      return lines.join("\n");
+    }
+
+    // — Últimos movimientos
+    if (wHist) {
+      var ul = movements.slice().sort(function(a,b){ return (b.fecha||"").localeCompare(a.fecha||"")||b.id-a.id; }).slice(0,15);
+      lines.push("📋 Últimos 15 movimientos:");
+      ul.forEach(function(m){ lines.push("  "+fd(m.fecha)+" · "+(m.titular||"—")+" → "+(m.tipo_dispositivo||"")+" "+(m.modelo||"")+(m.serie?" ["+m.serie+"]":"")+(m.obs?" ("+m.obs+")":"")); });
+      return lines.join("\n");
+    }
+
+    // — Búsqueda libre
+    var ws = q.split(/\s+/).filter(function(w){ return w.length>=3; });
+    if (ws.length>0) {
+      var res = movements.filter(function(m){
+        var all = [m.titular,m.modelo,m.serie,m.linea,m.imei1,m.imei2,m.obs,m.email,m.tipo_dispositivo].map(function(v){ return norm(v||""); }).join(" ");
+        return ws.every(function(w){ return all.indexOf(w)!==-1; });
+      }).sort(function(a,b){ return (b.fecha||"").localeCompare(a.fecha||""); });
+      if (res.length>0) {
+        lines.push("🔍 "+res.length+" resultado"+(res.length!==1?"s":"")+" para «"+text+"»:");
+        res.slice(0,15).forEach(function(m){ lines.push("  "+fd(m.fecha)+" · "+(m.titular||"—")+" → "+(m.tipo_dispositivo||"")+" "+(m.modelo||"")+(m.serie?" ["+m.serie+"]":"")+(m.obs?" ("+m.obs+")":"")); });
+        if (res.length>15) lines.push("  … y "+(res.length-15)+" más");
+        return lines.join("\n");
+      }
+    }
+
+    return "🔍 Sin resultados para «"+text+"».\n\nPrueba: nombre de empleado, nº de línea, nº de serie, IMEI, modelo, o palabras como disponibles / reparación / Madrid / no devueltos / resumen.";
+  }
+
+  function sendMessage() {
+    var text = input.trim();
+    if (!text || loading) return;
+    setInput("");
+    setMessages(function(prev){ return prev.concat([{ role:"user", text:text }]); });
+    setLoading(true);
+    setTimeout(function(){
+      var reply = queryLocal(text);
+      setMessages(function(prev){ return prev.concat([{ role:"assistant", text:reply }]); });
+      setLoading(false);
+    }, 80);
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  var suggestions = [
+    "Resumen general",
+    "Lista de nombres de empleados activos",
+    "¿Qué dispositivos hay disponibles?",
+    "¿Qué está en reparación?",
+    "¿Qué hay en Madrid?",
+    "Material no devuelto",
+  ];
+
+  var dark = isDark();
+  return (
+    <div style={{
+      position:"fixed", right:0, top:0, bottom:0, width:420, zIndex:3000,
+      display:"flex", flexDirection:"column",
+      background: dark ? "var(--c-surface)" : "#fff",
+      boxShadow:"-4px 0 32px rgba(0,0,0,.35)",
+      borderLeft:"1px solid "+(dark ? "var(--c-border)" : "#e2e8f0")
+    }}>
+      {/* Header */}
+      <div style={{
+        background: dark ? "var(--c-bg)" : "#FFFFFF",
+        padding:"14px 18px", flexShrink:0,
+        display:"flex", alignItems:"center", gap:10,
+        borderBottom:"1px solid "+(dark ? "var(--c-border)" : "#e2e8f0")
+      }}>
+        <div style={{
+          width:34, height:34, borderRadius:"50%",
+          background:"#f59e0b",
+          display:"flex", alignItems:"center", justifyContent:"center",
+          fontSize:16, flexShrink:0
+        }}>🤖</div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:14, fontWeight:800, color:"var(--c-text)"}}>Asistente IA</div>
+          <div style={{fontSize:11, color:"var(--c-text2)"}}>Búsqueda local — sin conexión</div>
+        </div>
+        <button onClick={onClose} style={{
+          background: dark ? "var(--c-border)" : "#F2F0EC",
+          border:"none", color:"var(--c-text2)",
+          fontSize:18, cursor:"pointer", padding:"5px 9px", borderRadius:7, lineHeight:1
+        }}>✕</button>
+      </div>
+
+      {/* Mensajes */}
+      <div style={{flex:1, overflowY:"auto", padding:"14px 16px", display:"flex", flexDirection:"column", gap:10}}>
+
+        {/* Mensaje de bienvenida */}
+        {messages.length === 0 && (
+          <div>
+            <div style={{
+              background: dark ? "#1E3040" : "#f0f9ff",
+              border:"1px solid "+(dark ? "#2A5570" : "#bae6fd"),
+              borderRadius:12,
+              padding:"12px 14px", fontSize:13,
+              color: dark ? "#7DD3FC" : "#0c4a6e", marginBottom:12
+            }}>
+              👋 Busca por nombre de empleado, número de serie, IMEI o modelo. También puedes preguntar por el estado de los dispositivos. Funciona sin conexión.
+            </div>
+            <div style={{fontSize:11, fontWeight:700, color:"var(--c-text2)", textTransform:"uppercase", letterSpacing:.5, marginBottom:8}}>
+              Sugerencias
+            </div>
+            {suggestions.map(function(s) {
+              return (
+                <button key={s} onClick={function(){ setInput(s); setTimeout(function(){ if(inputRef.current) inputRef.current.focus(); },50); }}
+                  style={{
+                    display:"block", width:"100%", textAlign:"left", marginBottom:6,
+                    padding:"8px 12px",
+                    border:"1px solid "+(dark ? "var(--c-border)" : "#e2e8f0"),
+                    borderRadius:8,
+                    background: dark ? "var(--c-bg)" : "#F9F8F5",
+                    cursor:"pointer", fontSize:12, color:"var(--c-text)",
+                    transition:"all .1s"
+                  }}
+                  onMouseEnter={function(e){ e.target.style.background=dark?"var(--c-border)":"#eff6ff"; e.target.style.borderColor=dark?"var(--c-border2)":"#93c5fd"; }}
+                  onMouseLeave={function(e){ e.target.style.background=dark?"var(--c-bg)":"#F9F8F5"; e.target.style.borderColor=dark?"var(--c-border)":"#e2e8f0"; }}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Historial de mensajes */}
+        {messages.map(function(m, i) {
+          var isUser = m.role === "user";
+          return (
+            <div key={i} style={{ display:"flex", justifyContent: isUser ? "flex-end" : "flex-start" }}>
+              <div style={{
+                maxWidth:"85%", padding:"9px 13px", borderRadius: isUser ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
+                background: isUser ? (dark ? "#2E4D3E" : "#0f172a") : (dark ? "var(--c-bg)" : "#f1f5f9"),
+                color: isUser ? (dark ? "#A8F0CC" : "#f8fafc") : "var(--c-text)",
+                border: dark ? "1px solid "+(isUser ? "#3A5C4A" : "var(--c-border)") : "none",
+                fontSize:13, lineHeight:1.55, whiteSpace:"pre-wrap", wordBreak:"break-word"
+              }}>
+                {m.text}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Indicador de carga */}
+        {loading && (
+          <div style={{ display:"flex", justifyContent:"flex-start" }}>
+            <div style={{
+              padding:"10px 14px", borderRadius:"14px 14px 14px 4px",
+              background: dark ? "var(--c-bg)" : "#F5F3EF",
+              border: dark ? "1px solid var(--c-border)" : "none",
+              display:"flex", gap:5, alignItems:"center"
+            }}>
+              {[0,1,2].map(function(j){
+                return <span key={j} style={{
+                  width:7, height:7, borderRadius:"50%",
+                  background: dark ? "var(--c-text3)" : "#94a3b8",
+                  display:"inline-block",
+                  animation:"bounce 1.2s ease-in-out "+j*0.2+"s infinite"
+                }}/>;
+              })}
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef}/>
+      </div>
+
+      {/* Input */}
+      <div style={{
+        padding:"12px 14px",
+        borderTop:"1px solid "+(dark ? "var(--c-border)" : "#e2e8f0"),
+        background: dark ? "var(--c-bg)" : "#F9F8F5", flexShrink:0
+      }}>
+        <div style={{ display:"flex", gap:8, alignItems:"flex-end" }}>
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={function(e){ setInput(e.target.value); }}
+            onKeyDown={handleKey}
+            placeholder="Escribe una pregunta... (Enter para enviar)"
+            rows={2}
+            style={{
+              flex:1, padding:"9px 12px",
+              border:"1px solid "+(dark ? "var(--c-border2)" : "#d1d5db"),
+              borderRadius:10,
+              fontSize:13, resize:"none", outline:"none", fontFamily:"inherit",
+              lineHeight:1.4,
+              background: dark ? "var(--c-surface)" : "#fff",
+              color:"var(--c-text)"
+            }}
+          />
+          <button onClick={sendMessage} disabled={!input.trim()||loading}
+            style={{
+              padding:"9px 14px", border:"none", borderRadius:10, cursor: (!input.trim()||loading)?"not-allowed":"pointer",
+              background: (!input.trim()||loading) ? (dark ? "var(--c-border)" : "#E8E4DE") : (dark ? "#3A5C4A" : "#0f172a"),
+              color: (!input.trim()||loading) ? "var(--c-text3)" : "#fff",
+              fontSize:18, flexShrink:0, transition:"all .15s"
+            }}>
+            ➤
+          </button>
+        </div>
+        <div style={{fontSize:10, color:"var(--c-text2)", marginTop:5, textAlign:"center"}}>
+          Enter para enviar · Shift+Enter para nueva línea
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes bounce {
+          0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)}
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// ─── Fin Chat ────────────────────────────────────────────────────────────────
+
+function Badge(props) {
+  var status = props.status, small = props.small;
+  var st = getST();
+  var s = st[status] || st.otro;
+  return React.createElement("span", {
+    style: {display:"inline-flex",alignItems:"center",gap:3,
+      padding:small?"1px 6px":"2px 9px",borderRadius:20,fontSize:small?10:11,
+      fontWeight:700,whiteSpace:"nowrap",color:s.color,background:s.bg,border:"1px solid "+s.border}
+  }, s.icon + " " + (small ? s.short : s.label));
+}
+
+// DeviceRow — fila compacta de una línea
+function DeviceRow(props) {
+  var serie = props.serie, last = props.last, status = props.status;
+  var histCount = props.histCount, onClick = props.onClick, isDup = props.isDup;
+  var dark = isDark();
+  var st = getST();
+  var s = st[status] || st.otro;
+  var isMovil = last.tipo_dispositivo === "MOVIL";
+  return (
+    <div className="hov" onClick={onClick}
+      style={{
+        background: dark ? "var(--c-surface)" : "#fff",
+        borderRadius:8, border:"1px solid "+s.border,
+        padding:"5px 10px", display:"flex", alignItems:"center", gap:8,
+        minHeight:36, overflow:"hidden",
+      }}>
+      <span style={{fontSize:13,flexShrink:0}}>{isMovil ? "📱" : "🖨"}</span>
+      <span style={{fontSize:12.5,fontWeight:600,color:dark?"var(--c-text)":"#1A1916",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:80,maxWidth:160}}>
+        {last.modelo || "Sin modelo"}
+      </span>
+      <span style={{fontFamily:"var(--mono,'DM Mono',monospace)",fontSize:10.5,color:"var(--c-text2)",whiteSpace:"nowrap",flexShrink:0}}>
+        {serie}
+      </span>
+      {isDup && <span title="Asignada a 2+ empleados activos" style={{background:dark?"#4A3800":"#fef9c3",color:dark?"#FBBF24":"#92400e",border:"1px solid "+(dark?"#6A5010":"#fcd34d"),borderRadius:3,padding:"0 3px",fontSize:9,fontWeight:800,flexShrink:0}}>⚠DUP</span>}
+      {last.titular && (
+        <span style={{fontSize:11,color:"var(--c-text2)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",flexShrink:0,maxWidth:180}}>
+          {last.titular}
+        </span>
+      )}
+      {props.showObs && last.obs && (
+        <span style={{fontSize:11.5,color:dark?"var(--c-text)":"#1A1916",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",flex:1,minWidth:0,fontStyle:"italic",display:"flex",alignItems:"center",gap:8}}>
+          <span style={{color:"var(--c-border2)",fontStyle:"normal"}}>|</span>
+          {last.obs}
+        </span>
+      )}
+      <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+        <Badge status={status} small={true}/>
+        <span style={{fontSize:10,color:"var(--c-text3)",whiteSpace:"nowrap"}}>{fmt(last.fecha)} · {histCount} mov.</span>
+      </div>
+    </div>
+  );
+}
+
+// HistoryModal
+function HistoryModal(props) {
+  var serie = props.serie, history = props.history, onClose = props.onClose;
+  var onUpdate = props.onUpdate, onDelete = props.onDelete, onAdd = props.onAdd;
+  var readonly = props.readonly || false;
+  var [editId, setEditId] = useState(null);
+  var [ef, setEf] = useState({});
+  var items = (history[serie] || []).slice();
+  var cur = items[items.length - 1];
+  var status = getStatus(cur);
+  var s = ST[status] || ST.otro;
+
+  function startEdit(m) { setEditId(m.id); setEf(Object.assign({}, m)); }
+  function cancelEdit() { setEditId(null); setEf({}); }
+  function saveEdit() {
+    var _ve=[]; if(!ef.fecha) _ve.push("Fecha"); if(!ef.tipo_dispositivo) _ve.push("Tipo"); if(!ef.serie) _ve.push("Nº serie"); if(_ve.length){alert("Obligatorios: "+_ve.join(", "));return;}
+    onUpdate(cleanMov(ef));
+    setEditId(null);
+  }
+  var allMovementsFlat = React.useMemo(function(){ return Object.values(props.history||{}).flat(); }, [props.history]);
+  var set = makeSetFn(setEf, allMovementsFlat);
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(26,25,22,.5)",
+      zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
+      <div onClick={function(e){e.stopPropagation();}} style={{background:"#fff",borderRadius:14,width:"100%",
+        maxWidth:820,maxHeight:"92vh",overflow:"hidden",display:"flex",flexDirection:"column",
+        boxShadow:"0 24px 64px rgba(0,0,0,.4)"}}>
+
+        <div style={{padding:"16px 20px",background:"#FFFFFF",flexShrink:0,
+          display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+          <div>
+            <div style={{display:"flex",gap:8,marginBottom:5,alignItems:"center",flexWrap:"wrap"}}>
+              <span style={{color:"#9B9892",fontSize:12}}>{cur && cur.tipo_dispositivo || "—"}</span>
+              <Badge status={status} />
+              {status === "no_devuelto" && (
+                <span style={{fontSize:11,color:"#c4b5fd",background:"rgba(124,58,237,.2)",padding:"1px 8px",borderRadius:10}}>
+                  Empleado ya no activo
+                </span>
+              )}
+            </div>
+            <div style={{fontSize:18,fontWeight:800,color:"#1A1916"}}>{cur && cur.modelo || "Sin modelo"}</div>
+            <div style={{fontSize:12,fontFamily:"monospace",color:"#9B9892",marginTop:2}}>S/N: {serie}</div>
+            {cur && cur.imei1 && (
+              <div style={{fontSize:11,fontFamily:"monospace",color:"#9B9892"}}>
+                IMEI1: {cur.imei1}{cur.imei2 ? " · IMEI2: " + cur.imei2 : ""}
+              </div>
+            )}
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            {onAdd && <button onClick={function(){onAdd(serie,cur);}}
+              style={{padding:"6px 13px",border:"none",borderRadius:7,background:"#f97316",
+                color:"#fff",fontSize:12,fontWeight:700,cursor:"pointer"}}>+ Movimiento</button>}
+            <button onClick={onClose} style={{background:"#F2F0EC",border:"none",color:"#9B9892",
+              fontSize:18,cursor:"pointer",padding:"6px 10px",borderRadius:8,lineHeight:1}}>✕</button>
+          </div>
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",
+          gap:6,padding:"10px 20px",background:"#F9F8F5",borderBottom:"1px solid #E8E4DE",flexShrink:0}}>
+          {[["Titular",cur&&cur.titular||"—"],["Tipo",cur&&cur.tipo_empleado||"—"],
+            ["Línea",cur&&cur.linea||"—"],["Ext.",cur&&cur.ext||"—"],
+            ["Email",cur&&cur.email||"—"],["Último mov.",fmt(cur&&cur.fecha)]
+          ].map(function(kv) {
+            return (
+              <div key={kv[0]} style={{background:"#fff",borderRadius:7,padding:"6px 9px",border:"1px solid #e5e7eb"}}>
+                <div style={{fontSize:9,fontWeight:700,color:"#9B9892",textTransform:"uppercase",letterSpacing:.5,marginBottom:1}}>{kv[0]}</div>
+                <div style={{fontSize:12,color:"#1A1916",fontWeight:500,wordBreak:"break-all"}}>{kv[1]}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{flex:1,overflowY:"auto",padding:"14px 20px"}}>
+          <div style={{fontSize:11,fontWeight:700,color:"#9B9892",textTransform:"uppercase",
+            letterSpacing:.5,marginBottom:12}}>Historial · {items.length} movimientos</div>
+          {items.slice().reverse().map(function(m, idx) {
+            var st = getStatus(m);
+            // Si no es el último movimiento y sale "no_devuelto", es incorrecto históricamente
+            // — hay un movimiento posterior que demuestra que sí fue devuelto.
+            // En su lugar se indica si el empleado consta como activo o inactivo.
+            var showEmpBadge = (idx !== 0 && st === "no_devuelto");
+            var empIsActive = showEmpBadge && m.titular ? isActive(m.titular) : false;
+            if (showEmpBadge) st = "otro";
+            var sc = ST[st] || ST.otro;
+            var isFirst = idx === 0, isEdit = editId === m.id;
+            return (
+              <div key={m.id} style={{marginBottom:8,border:"1px solid "+(isFirst?sc.border:"#e5e7eb"),
+                borderRadius:10,overflow:"hidden",background:isFirst?sc.bg:"#fff"}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,padding:"9px 12px",
+                  flexWrap:"wrap",borderBottom:isEdit?"1px solid #e5e7eb":"none"}}>
+                  <span style={{fontSize:12,fontWeight:700,color:"#1f2937"}}>{m.titular || "—"}</span>
+                  {m.tipo_empleado && <span style={{fontSize:11,color:"#9ca3af"}}>({m.tipo_empleado})</span>}
+                  {showEmpBadge ? (
+                    <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:10,
+                      background: empIsActive ? "#dcfce7" : "#f3e8ff",
+                      color: empIsActive ? "#16a34a" : "#7c3aed",
+                      border: "1px solid " + (empIsActive ? "#86efac" : "#d8b4fe")}}>
+                      {empIsActive ? "👤 Activo" : "👤 Inactivo"}
+                    </span>
+                  ) : (
+                    <Badge status={st} small={true} />
+                  )}
+                  <span style={{fontSize:11,color:"#9ca3af",marginLeft:"auto"}}>{fmt(m.fecha)}</span>
+                  {!isEdit && !readonly && (
+                    <div style={{display:"flex",gap:4}}>
+                      <button onClick={function(){startEdit(m);}}
+                        style={{padding:"3px 9px",border:"1px solid #d1d5db",borderRadius:5,background:"#fff",cursor:"pointer",fontSize:11,color:"#3D3B38"}}>
+                        ✏ Editar
+                      </button>
+                      <button onClick={function(){if(confirm("¿Eliminar este movimiento?")) onDelete(m.id);}}
+                        style={{padding:"3px 9px",border:"1px solid #c4b5fd",borderRadius:5,background:"#fff",cursor:"pointer",fontSize:11,color:"#7c3aed"}}>
+                        🗑
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {!isEdit && (m.obs || m.linea || m.imei1 || m.ubicacion_fuera) && (
+                  <div style={{padding:"6px 12px 9px",fontSize:12,color:"#9B9892"}}>
+                    {m.obs && <div>{m.obs}</div>}
+                    {(m.linea || m.imei1) && <div style={{color:"#9B9892",marginTop:2}}>
+                      {m.linea ? "☎ " + m.linea : ""}{m.ext ? " · Ext. " + m.ext : ""}{m.imei1 ? " · IMEI1: " + m.imei1 : ""}
+                    </div>}
+                  </div>
+                )}
+                {isEdit && (
+                  <div style={{padding:"14px",background:"#F9F8F5"}}>
+                    <MovForm data={ef} onChange={set} allMovements={props.history ? Object.values(props.history).flat() : DB.movements}/>
+                    <div style={{display:"flex",gap:6,justifyContent:"flex-end",marginTop:10}}>
+                      <button onClick={cancelEdit} style={{padding:"6px 14px",border:"1px solid #d1d5db",borderRadius:6,background:"#fff",cursor:"pointer",fontSize:12}}>Cancelar</button>
+                      <button onClick={saveEdit} style={{padding:"6px 16px",border:"none",borderRadius:6,background:"#2D6A4F",color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>Guardar cambios</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ─── MovForm — formulario compartido para añadir y editar movimientos ────────
+// Props: data, onChange, allMovements, showEmail (bool), showEmpStatus (bool),
+//        onToggleEmpStatus (fn), activeList, onUpdateActiveList
+function MovForm(props) {
+  var data = props.data;
+  var onChange = props.onChange;
+  var allMovements = props.allMovements || DB.movements;
+  var showEmail = props.showEmail !== false;
+
+  var dark = isDark();
+  var lb = {display:"block",fontSize:10,fontWeight:700,
+    color: dark ? "#8A8885" : "#9B9892",
+    textTransform:"uppercase",letterSpacing:.4,marginBottom:3};
+  var inp = {width:"100%",padding:"7px 9px",
+    border:"1px solid " + (dark ? "#626060" : "#d1d5db"),
+    borderRadius:6,fontSize:12,boxSizing:"border-box",
+    background: dark ? "#424140" : "#fff",
+    color: dark ? "#ECEAE6" : "#1A1916"};
+  var mono = Object.assign({},inp,{fontFamily:"monospace"});
+
+  var isMobil = (data.tipo_dispositivo||"").toUpperCase() === "MOVIL";
+
+  var sgTitular = React.useMemo(function(){ return getSuggestions("titular", allMovements); }, [allMovements]);
+  var sgModelo  = React.useMemo(function(){ return getSuggestions("modelo", allMovements, data.tipo_dispositivo); }, [allMovements, data.tipo_dispositivo]);
+  var sgSerie   = React.useMemo(function(){ return getSuggestions("serie",  allMovements, data.tipo_dispositivo); }, [allMovements, data.tipo_dispositivo]);
+  var sgLinea   = React.useMemo(function(){ return getSuggestions("linea",  allMovements); }, [allMovements]);
+  var sgExt     = React.useMemo(function(){ return getSuggestions("ext",    allMovements); }, [allMovements]);
+  var sgImei1   = React.useMemo(function(){ return getSuggestions("imei1",  allMovements); }, [allMovements]);
+  var sgImei2   = React.useMemo(function(){ return getSuggestions("imei2",  allMovements); }, [allMovements]);
+  var sgEmail   = React.useMemo(function(){ return getSuggestions("email",  allMovements); }, [allMovements]);
+  var sgObs     = React.useMemo(function(){ return getSuggestions("obs",    allMovements); }, [allMovements]);
+
+  var autoImei = isMobil && getImeisBySerie(data.serie, allMovements);
+
+  // Estado empleado (solo en EditMovModal)
+  var showEmpStatus = props.showEmpStatus && data.tipo_empleado && data.titular;
+  var empNorm = norm(data.titular||"");
+  var isAct = ACTIVE_SET.has(empNorm);
+  function handleToggleEmp() {
+    var name = (data.titular||"").trim();
+    if (!name) return;
+    var currentList = ACTIVE_LIST.slice();
+    var newList = isAct
+      ? currentList.filter(function(n){ return norm(n)!==empNorm; })
+      : currentList.concat([name.toUpperCase()]);
+    ACTIVE_LIST.length = 0;
+    newList.forEach(function(n){ ACTIVE_LIST.push(n); });
+    refreshActiveSet();
+    if (props.onUpdateActiveList) props.onUpdateActiveList(newList);
+    onChange("_ts", Date.now());
+  }
+
+  return (
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+
+      <div>
+        <label style={lb}>Fecha</label>
+        <input type="date" value={data.fecha||""} onChange={function(e){onChange("fecha",e.target.value);}} style={inp}/>
+      </div>
+
+      <div>
+        <label style={lb}>Tipo dispositivo</label>
+        <select value={data.tipo_dispositivo||""} onChange={function(e){onChange("tipo_dispositivo",e.target.value);}}
+          style={Object.assign({},inp,{background: dark ? "#424140" : "#fff"})}>
+          <option>MOVIL</option>
+          <option>IMPRESORA</option>
+          <option value="">— otro —</option>
+        </select>
+      </div>
+
+      <div>
+        <label style={lb}>Modelo</label>
+        <AutocompleteInput value={data.modelo||""} onChange={function(v){onChange("modelo",v);}}
+          suggestions={sgModelo} style={inp} placeholder="Modelo del dispositivo"/>
+      </div>
+
+      <div>
+        <label style={lb}>Nº de serie</label>
+        <AutocompleteInput value={data.serie||""} onChange={function(v){onChange("serie",v);}}
+          suggestions={sgSerie} style={mono} placeholder="Número de serie"/>
+      </div>
+
+      <div>
+        <label style={lb}>Titular / Estado</label>
+        <AutocompleteInput value={data.titular||""} onChange={function(v){onChange("titular",v);}}
+          suggestions={sgTitular} style={inp} placeholder="Nombre o estado"/>
+      </div>
+
+      <div>
+        <label style={lb}>Tipo empleado</label>
+        <select value={data.tipo_empleado||""} onChange={function(e){onChange("tipo_empleado",e.target.value);}}
+          style={Object.assign({},inp,{background: dark ? "#424140" : "#fff"})}>
+          <option value="">— ninguno —</option>
+          <option>XÒFER</option>
+          <option>COMERCIAL</option>
+          <option>OFICINA</option>
+          <option>PRODUCCIÓ</option>
+        </select>
+      </div>
+
+      {showEmpStatus && (
+        <div>
+          <label style={lb}>Estado empleado</label>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <button type="button" onClick={handleToggleEmp}
+              style={{padding:"5px 14px",border:"none",borderRadius:6,cursor:"pointer",fontSize:12,fontWeight:700,
+                background:isAct?"#dcfce7":"#fee2e2",color:isAct?"#16a34a":"#b91c1c"}}>
+              {isAct ? "✅ Activo" : "⛔ Inactivo"}
+            </button>
+            <span style={{fontSize:10,color:"#9ca3af"}}>Clic para cambiar</span>
+          </div>
+        </div>
+      )}
+
+      {isMobil && (
+        <div>
+          <label style={lb}>Nº de línea</label>
+          <AutocompleteInput value={data.linea||""} onChange={function(v){onChange("linea",v);}}
+            suggestions={sgLinea} style={mono} placeholder="Número de línea"/>
+        </div>
+      )}
+
+      {isMobil && (
+        <div>
+          <label style={lb}>Extensión</label>
+          <AutocompleteInput value={data.ext||""} onChange={function(v){onChange("ext",v);}}
+            suggestions={sgExt} style={mono} placeholder="Extensión"/>
+        </div>
+      )}
+
+      {isMobil && (
+        <div>
+          <label style={lb}>
+            IMEI 1
+            {data.imei1 && autoImei && (
+              <span style={{marginLeft:6,fontSize:9,fontWeight:700,color:"#16a34a",
+                background: dark ? "#1a3a22" : "#dcfce7",padding:"1px 6px",borderRadius:8,
+                border:"1px solid " + (dark ? "#2d6a3a" : "#86efac"),
+                textTransform:"none",letterSpacing:0}}>✓ auto</span>
+            )}
+          </label>
+          <AutocompleteInput value={data.imei1||""} onChange={function(v){onChange("imei1",v);}}
+            suggestions={sgImei1}
+            style={Object.assign({},mono, data.imei1 && autoImei ? {borderColor:"#86efac",background: dark ? "#1a3a22" : "#f0fdf4"} : {})}
+            placeholder="IMEI 1"/>
+        </div>
+      )}
+
+      {isMobil && (
+        <div>
+          <label style={lb}>
+            IMEI 2
+            {data.imei2 && autoImei && (
+              <span style={{marginLeft:6,fontSize:9,fontWeight:700,color:"#16a34a",
+                background: dark ? "#1a3a22" : "#dcfce7",padding:"1px 6px",borderRadius:8,
+                border:"1px solid " + (dark ? "#2d6a3a" : "#86efac"),
+                textTransform:"none",letterSpacing:0}}>✓ auto</span>
+            )}
+          </label>
+          <AutocompleteInput value={data.imei2||""} onChange={function(v){onChange("imei2",v);}}
+            suggestions={sgImei2}
+            style={Object.assign({},mono, data.imei2 && autoImei ? {borderColor:"#86efac",background: dark ? "#1a3a22" : "#f0fdf4"} : {})}
+            placeholder="IMEI 2"/>
+        </div>
+      )}
+
+      {isMobil && showEmail && (
+        <div style={{gridColumn:"1/-1"}}>
+          <label style={lb}>Cuenta de correo</label>
+          <AutocompleteInput value={data.email||""} onChange={function(v){onChange("email",v);}}
+            suggestions={sgEmail} style={inp} placeholder="Email"/>
+        </div>
+      )}
+
+      <div style={{gridColumn:"1/-1"}}>
+        <label style={lb}>Observaciones</label>
+        <AutocompleteInput value={data.obs||""} onChange={function(v){onChange("obs",v);}}
+          suggestions={sgObs} style={inp} placeholder="Observaciones"/>
+      </div>
+
+    </div>
+  );
+}
+
+// Función set() compartida: aplica autocompletado de modelo+IMEIs al cambiar serie
+function makeSetFn(setState, allMovements) {
+  return function(k, v) {
+    setState(function(f) {
+      var n = Object.assign({}, f);
+      n[k] = v;
+      if (k === "serie" && v) {
+        var modelo = getModeloBySerie(v, allMovements);
+        if (modelo) n.modelo = modelo;
+        if ((f.tipo_dispositivo||"").toUpperCase() === "MOVIL") {
+          var imeis = getImeisBySerie(v, allMovements);
+          if (imeis) { n.imei1 = imeis.imei1; n.imei2 = imeis.imei2; }
+        }
+      }
+      if (k === "linea" && v) {
+        var src = allMovements || DB.movements;
+        for (var i=0; i<src.length; i++) {
+          var lx = src[i];
+          if (lx.linea && lx.ext && String(lx.linea).trim()===String(v).trim()) { n.ext=lx.ext; break; }
+        }
+      }
+      if (k === "tipo_dispositivo" && v === "IMPRESORA") { n.linea=""; n.ext=""; }
+      return n;
+    });
+  };
+}
+
+// Limpia un objeto de movimiento antes de guardarlo
+function cleanMov(f) {
+  return Object.assign({}, f, {
+    linea: f.linea||null, ext: f.ext||null,
+    imei1: f.imei1||null, imei2: f.imei2||null,
+    email: f.email||null, obs: f.obs||null,
+    ubicacion_fuera: f.ubicacion_fuera||null,
+    modelo: f.modelo||null, serie: f.serie||null,
+    tipo_empleado: f.tipo_empleado||null
+  });
+}
+
+// AddModal — usa MovForm compartido
+function AddModal(props) {
+  var onSave = props.onSave, onClose = props.onClose;
+  var allMovements = props.allMovements || DB.movements;
+  var today = new Date().toISOString().slice(0, 10);
+  var pf = props.preFill || {};
+  var [form, setForm] = useState({
+    fecha:today, tipo_dispositivo:pf.tipo_dispositivo||"MOVIL",
+    modelo:pf.modelo||"", serie:pf.serie||"",
+    titular:"", tipo_empleado:"XÒFER",
+    linea:pf.linea||"", ext:pf.ext||"",
+    imei1:pf.imei1||"", imei2:pf.imei2||"",
+    email:pf.email||"", obs:"", ubicacion_fuera:""
+  });
+  var set = makeSetFn(setForm, allMovements);
+
+  function handleSave() {
+    var _ve=[]; if(!form.fecha) _ve.push("Fecha"); if(!form.tipo_dispositivo) _ve.push("Tipo"); if(!form.serie) _ve.push("Nº serie"); if(_ve.length){alert("Obligatorios: "+_ve.join(", "));return;}
+    onSave(Object.assign({id: Date.now()}, cleanMov(form)));
+    onClose();
+  }
+
+  var dark = isDark();
+  return (
+    <div style={{position:"fixed",inset:0,
+      background: dark ? "rgba(0,0,0,.65)" : "rgba(26,25,22,.5)",
+      zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
+      <div onClick={function(e){e.stopPropagation();}} style={{
+        background: dark ? "var(--c-surface)" : "#fff",
+        borderRadius:14,width:"100%",maxWidth:600,maxHeight:"92vh",overflow:"hidden",
+        display:"flex",flexDirection:"column",boxShadow:"0 24px 64px rgba(0,0,0,.4)"}}>
+
+        <div style={{padding:"16px 20px",
+          background: dark ? "var(--c-bg)" : "#FFFFFF",
+          borderBottom:"1px solid " + (dark ? "var(--c-border)" : "#f0f0f0"),
+          flexShrink:0,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div style={{fontSize:16,fontWeight:800,color: dark ? "var(--c-text)" : "#1A1916"}}>➕ Nuevo movimiento</div>
+          <button onClick={onClose} style={{
+            background: dark ? "var(--c-border)" : "#F2F0EC",
+            border:"none",color: dark ? "var(--c-text2)" : "#9B9892",
+            fontSize:18,cursor:"pointer",padding:"6px 10px",borderRadius:8}}>✕</button>
+        </div>
+
+        <div style={{overflowY:"auto",padding:18,background: dark ? "var(--c-surface)" : "#fff"}}>
+          <MovForm data={form} onChange={set} allMovements={allMovements}/>
+        </div>
+
+        <div style={{padding:"12px 20px",
+          borderTop:"1px solid " + (dark ? "var(--c-border)" : "#e5e7eb"),
+          background: dark ? "var(--c-bg)" : "#fff",
+          flexShrink:0,display:"flex",justifyContent:"flex-end",gap:8}}>
+          <button onClick={onClose} style={{padding:"8px 16px",
+            border:"1px solid " + (dark ? "var(--c-border2)" : "#d1d5db"),
+            borderRadius:6,background: dark ? "var(--c-border)" : "#fff",
+            color: dark ? "var(--c-text)" : "#1A1916",cursor:"pointer",fontSize:13}}>Cancelar</button>
+          <button onClick={handleSave} style={{padding:"8px 20px",border:"none",
+            borderRadius:6,background:"#2D6A4F",color:"#fff",cursor:"pointer",
+            fontSize:13,fontWeight:700}}>Guardar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// Vista: Tabla de Movimientos
+function getMOV_COLS() {
+  return [
+    {key:"fecha",            label:T('colFecha'),              w:100},
+    {key:"titular",          label:"Empleado/Estado",          w:170},
+    {key:"tipo_empleado",    label:T('colTipoEmp'),            w:80},
+    {key:"emp_status",       label:T('colEstEmp'),             w:75},
+    {key:"tipo_dispositivo", label:T('colDisp'),               w:100},
+    {key:"modelo",           label:T('colModelo'),             w:150},
+    {key:"serie",            label:T('colSerie'),              w:115},
+    {key:"linea",            label:T('colLinea'),              w:88},
+    {key:"ext",              label:T('colExt'),                w:50},
+    {key:"imei1",            label:T('colImei1'),              w:118},
+    {key:"imei2",            label:T('colImei2'),              w:118},
+    {key:"obs",              label:T('colObs'),                w:220},
+    {key:"email",            label:T('colEmail'),              w:140},
+  ];
+}
+
+// Modal de edición de un movimiento individual (desde la tabla)
+function EditMovModal(props) {
+  var mov = props.mov, onSave = props.onSave, onClose = props.onClose, onDelete = props.onDelete;
+  var onUpdateActiveList = props.onUpdateActiveList;
+  var allMovements = props.allMovements || DB.movements;
+  var [ef, setEf] = useState(Object.assign({}, mov));
+  var set = makeSetFn(setEf, allMovements);
+  var [confirmDelete, setConfirmDelete] = useState(false);
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(26,25,22,.5)",
+      zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
+      <div onClick={function(e){e.stopPropagation();}} style={{background:"#fff",borderRadius:14,
+        width:"100%",maxWidth:640,maxHeight:"92vh",overflow:"hidden",
+        display:"flex",flexDirection:"column",boxShadow:"0 24px 64px rgba(0,0,0,.4)"}}>
+
+        <div style={{padding:"14px 18px",background:"#FFFFFF",flexShrink:0,
+          display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:15,fontWeight:800,color:"#1A1916"}}>✏️ Editar movimiento #{mov.id}</div>
+            <div style={{fontSize:11,color:"#9B9892",marginTop:2}}>{mov.titular||"—"} · {fmt(mov.fecha)}</div>
+          </div>
+          <button onClick={onClose} style={{background:"#F2F0EC",border:"none",color:"#9B9892",
+            fontSize:18,cursor:"pointer",padding:"6px 10px",borderRadius:8,lineHeight:1}}>✕</button>
+        </div>
+
+        <div style={{overflowY:"auto",padding:16}}>
+          <MovForm data={ef} onChange={set} allMovements={allMovements}
+            showEmpStatus={true} onUpdateActiveList={onUpdateActiveList}/>
+        </div>
+
+        <div style={{padding:"12px 18px",borderTop:"1px solid #e5e7eb",flexShrink:0,
+          display:"flex",justifyContent:"space-between",alignItems:"center",background:"#F9F8F5"}}>
+          {!confirmDelete ? (
+            <button onClick={function(){ setConfirmDelete(true); }}
+              style={{padding:"7px 14px",border:"1px solid #fca5a5",borderRadius:6,background:"#fff",
+                cursor:"pointer",fontSize:12,color:"#b91c1c",fontWeight:600}}>
+              🗑 Eliminar
+            </button>
+          ) : (
+            <div style={{display:"flex",gap:6,alignItems:"center"}}>
+              <span style={{fontSize:12,color:"#b91c1c",fontWeight:600}}>¿Confirmar eliminación?</span>
+              <button onClick={function(){ onDelete(mov.id); onClose(); }}
+                style={{padding:"5px 12px",border:"none",borderRadius:6,background:"#b91c1c",
+                  color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>
+                Sí, eliminar
+              </button>
+              <button onClick={function(){ setConfirmDelete(false); }}
+                style={{padding:"5px 10px",border:"1px solid #d1d5db",borderRadius:6,
+                  background:"#fff",cursor:"pointer",fontSize:12,color:"#3D3B38"}}>
+                Cancelar
+              </button>
+            </div>
+          )}
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={onClose} style={{padding:"7px 14px",border:"1px solid #d1d5db",borderRadius:6,background:"#fff",cursor:"pointer",fontSize:12}}>Cancelar</button>
+            <button onClick={function(){ onSave(cleanMov(ef)); onClose(); }}
+              style={{padding:"7px 18px",border:"none",borderRadius:6,background:"#2D6A4F",color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>
+              Guardar cambios
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ViewMovimientos(props) {
+  var movements = props.movements, onDeviceClick = props.onDeviceClick, deviceHistory = props.deviceHistory;
+  var onUpdate = props.onUpdate, onDelete = props.onDelete;
+  var onUpdateActiveList = props.onUpdateActiveList, activeList = props.activeList || [];
+  var readonly = props.readonly || false;
+  var [filters, setFilters] = useState({});
+  var [dateFrom, setDateFrom] = useState("");
+  var [dateTo, setDateTo] = useState("");
+  var [globalSearch, setGlobalSearch] = useState("");
+  var [sortCol, setSortCol] = useState("fecha");
+  var [sortDir, setSortDir] = useState(-1);
+  var [editMov, setEditMov] = useState(null);
+
+  function setFilter(k, v) { setFilters(function(f) { var n = Object.assign({}, f); n[k] = v; return n; }); }
+  function handleSort(k) {
+    if (sortCol === k) setSortDir(function(d) { return -d; });
+    else { setSortCol(k); setSortDir(-1); }
+  }
+
+  var enriched = useMemo(function() {
+    return movements.map(function(m) {
+      return Object.assign({}, m, {
+        emp_status: m.tipo_empleado ? (isActive(m.titular||"") ? T('colActivo') : T('colInactivo')) : ""
+      });
+    });
+  }, [movements]);
+
+  var filtered = useMemo(function() {
+    return enriched.filter(function(m) {
+      if (dateFrom && m.fecha && m.fecha < dateFrom) return false;
+      if (dateTo && m.fecha && m.fecha > dateTo) return false;
+      if (globalSearch) {
+        var gs = globalSearch.toLowerCase();
+        var fields = [m.fecha,m.titular,m.tipo_empleado,m.tipo_dispositivo,m.modelo,m.serie,m.linea,m.ext,m.imei1,m.imei2,m.obs,m.email,m.ubicacion_fuera];
+        if (!fields.some(function(f){ return f && String(f).toLowerCase().indexOf(gs)!==-1; })) return false;
+      }
+      var keys = Object.keys(filters);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], v = filters[k];
+        if (!v) continue;
+        var fv = norm(v);
+        var cell = norm(String(m[k] || ""));
+        if (cell.indexOf(fv) === -1) return false;
+      }
+      return true;
+    });
+  }, [enriched, filters, dateFrom, dateTo, globalSearch]);
+
+  var sorted = useMemo(function() {
+    return filtered.slice().sort(function(a, b) {
+      var av = String(a[sortCol] || ""), bv = String(b[sortCol] || "");
+      var c = av.localeCompare(bv) * sortDir;
+      return c !== 0 ? c : (a.id - b.id) * sortDir;
+    });
+  }, [filtered, sortCol, sortDir]);
+
+  var legend = [
+    {sw:"rg", label:T('colLegendEntrega')},
+    {sw:"ro", label:T('colLegendDevuelto')},
+    {sw:"rp", label:T('colLegendPdteRecibir')},
+    {sw:"ry", label:T('colLegendPendiente')},
+    {sw:"rw", label:T('colLegendStock')},
+  ];
+
+  // Columns: add acciones at start
+  var MOV_COLS = getMOV_COLS(); var cols = [{key:"_acciones", label:"", w:80}].concat(MOV_COLS);
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",height:"calc(100vh - 160px)"}}>
+      {/* Buscador global */}
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,flexShrink:0}}>
+        <input value={globalSearch||""} onChange={function(e){setGlobalSearch(e.target.value);}}
+          placeholder="🔍  Buscar en todos los campos..."
+          style={{padding:"7px 12px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,
+            width:320,outline:"none",background:"var(--c-surface)",color:"var(--c-text)"}}/>
+        {globalSearch && <button onClick={function(){setGlobalSearch("");}}
+          style={{padding:"4px 8px",border:"1px solid #d1d5db",borderRadius:6,background:"transparent",cursor:"pointer",fontSize:12,color:"#9B9892"}}>✕</button>}
+        <span style={{fontSize:11,color:"#9B9892",marginLeft:4}}>{sorted.length} / {movements.length} {T('colMovs')}</span>
+        <button onClick={function(){setFilters({});setSortCol("fecha");setSortDir(-1);setGlobalSearch("");}}
+          style={{padding:"4px 10px",border:"1px solid #d1d5db",borderRadius:6,background:"transparent",cursor:"pointer",fontSize:11,color:"#9B9892",marginLeft:"auto"}}>
+          {T('colClearFilters')}
+        </button>
+      </div>
+      {/* Leyenda colores */}
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:8,alignItems:"center",flexShrink:0}}>
+        <span style={{fontSize:11,fontWeight:700,color:"#9B9892"}}>{T('colColors')}</span>
+        {legend.map(function(l) {
+          return (
+            <span key={l.sw} className="leg-pill">
+              <span className={"leg-swatch leg-swatch-" + l.sw}/>
+              {l.label}
+            </span>
+          );
+        })}
+      </div>
+
+      <div style={{flex:1,overflowX:"auto",overflowY:"auto",borderRadius:10,boxShadow:"0 1px 3px rgba(0,0,0,.08)",border:"1px solid #e5e7eb",minHeight:0}}>
+        <table className="tbl" style={{minWidth:1450}}>
+          <thead>
+            <tr>
+              <th style={{minWidth:80,width:80,cursor:"default"}}></th>
+              {MOV_COLS.map(function(c) {
+                var isSort = sortCol === c.key;
+                return (
+                  <th key={c.key} style={{minWidth:c.w,width:c.w}} onClick={function(){handleSort(c.key);}}>
+                    {c.label}
+                    <span style={{marginLeft:4,opacity:isSort?1:.4,fontSize:10}}>
+                      {isSort ? (sortDir === 1 ? "▲" : "▼") : "⇅"}
+                    </span>
+                  </th>
+                );
+              })}
+            </tr>
+            <tr className="frow">
+              <th></th>
+              {MOV_COLS.map(function(c) {
+                return (
+                  <th key={c.key}>
+                    <input placeholder={T('filterPlaceholder')} value={filters[c.key]||""}
+                      onChange={function(e){setFilter(c.key,e.target.value);}}
+                      onClick={function(e){e.stopPropagation();}}/>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map(function(m) {
+              var rowCls = getRowColor(m, deviceHistory[m.serie]);
+              var inactive = m.tipo_empleado && !isActive(m.titular||"");
+              var hasSerie = m.serie && deviceHistory[m.serie];
+              return (
+                <tr key={m.id} className={rowCls}>
+                  <td style={{whiteSpace:"nowrap",padding:"3px 6px"}}>
+                    {!readonly && (
+                      <button
+                        onClick={function(e){e.stopPropagation();setEditMov(m);}}
+                        title="Editar movimiento"
+                        style={{padding:"3px 7px",border:"1px solid #d1d5db",borderRadius:5,
+                          background:"#fff",cursor:"pointer",fontSize:12,color:"#3D3B38",marginRight:3}}>
+                        ✏
+                      </button>
+                    )}
+                    {hasSerie && (
+                      <button
+                        onClick={function(e){e.stopPropagation();onDeviceClick(m.serie);}}
+                        title="Ver historial del dispositivo"
+                        style={{padding:"3px 7px",border:"1px solid #bfdbfe",borderRadius:5,
+                          background:"#eff6ff",cursor:"pointer",fontSize:12,color:"#2563eb"}}>
+                        📋
+                      </button>
+                    )}
+                  </td>
+                  <td>{fmt(m.fecha)}</td>
+                  <td className={inactive?"ni":""} style={{fontWeight:600}}>{m.titular||"—"}</td>
+                  <td>{m.tipo_empleado||"—"}</td>
+                  <td>{m.emp_status ? (
+                    <span style={{fontSize:10,fontWeight:700,padding:"1px 7px",borderRadius:10,
+                      background:(m.tipo_empleado&&isActive(m.titular||""))?"#dcfce7":"#fef2f2",
+                      color:(m.tipo_empleado&&isActive(m.titular||""))?"#16a34a":"#b91c1c",
+                      border:"1px solid "+((m.tipo_empleado&&isActive(m.titular||""))?"#86efac":"#fca5a5")}}>
+                      {m.emp_status}
+                    </span>
+                  ) : "—"}</td>
+                  <td>{m.tipo_dispositivo||"—"}</td>
+                  <td title={m.modelo||""}>{m.modelo||"—"}</td>
+                  <td style={{fontFamily:"monospace",fontSize:11}}>{m.serie||"—"}</td>
+                  <td style={{fontFamily:"monospace"}}>{m.linea||"—"}</td>
+                  <td>{m.ext||"—"}</td>
+                  <td style={{fontFamily:"monospace",fontSize:11}}>{m.imei1||"—"}</td>
+                  <td style={{fontFamily:"monospace",fontSize:11}}>{m.imei2||"—"}</td>
+                  <td title={m.obs||""}>{m.obs||"—"}</td>
+                  <td title={m.email||""}>{m.email||"—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {sorted.length === 0 && <div style={{textAlign:"center",padding:40,color:"#9ca3af"}}>No hay movimientos con los filtros aplicados</div>}
+      <div style={{marginTop:10,fontSize:11,color:"#9ca3af",textAlign:"center"}}>
+        ✏ editar movimiento · 📋 ver historial del dispositivo
+      </div>
+
+      {editMov && !readonly && (
+        <EditMovModal
+          mov={editMov}
+          allMovements={movements}
+          onSave={function(updated){ onUpdate(updated); setEditMov(null); }}
+          onUpdateActiveList={onUpdateActiveList}
+          activeList={activeList}
+          onDelete={function(id){ onDelete(id); setEditMov(null); }}
+          onClose={function(){ setEditMov(null); }}
+        />
+      )}
+    </div>
+  );
+}
+
+
+// Modal: Gestión de dispositivos
+function DevicesModal(props) {
+  var onClose = props.onClose, deviceHistory = props.deviceHistory,
+      devices = props.devices, onDeviceClick = props.onDeviceClick,
+      onAddMovement = props.onAddMovement;
+  var [search, setSearch] = useState("");
+  var [typeFilter, setTypeFilter] = useState("todos");
+  var [statusFilter, setStatusFilter] = useState("todos");
+  var [showAdd, setShowAdd] = useState(false);
+
+  var filtered = useMemo(function() {
+    var q = norm(search);
+    return devices
+      .filter(function(d) {
+        if (typeFilter !== "todos" && d.last.tipo_dispositivo !== typeFilter) return false;
+        if (statusFilter !== "todos" && d.status !== statusFilter) return false;
+        if (!q) return true;
+        var m = d.last;
+        return [m.serie, m.titular, m.modelo, m.linea, m.imei1, m.imei2, m.obs]
+          .some(function(v) { return v && norm(String(v)).indexOf(q) !== -1; });
+      })
+      .sort(function(a,b) { return (a.last.modelo||"").localeCompare(b.last.modelo||""); });
+  }, [devices, search, typeFilter, statusFilter]);
+
+  var statuses = [
+    {key:"todos",       label:"Todos los estados"},
+    {key:"con_empleado",label:"Con empleado activo"},
+    {key:"disponible",  label:"Disponible en oficina"},
+    {key:"madrid",      label:"En Madrid"},
+    {key:"reparacion",  label:"Reparación"},
+    {key:"no_devuelto", label:"No devuelto"},
+    {key:"fuera",       label:"Fuera de servicio"},
+    {key:"pendiente",   label:"Pendiente"},
+  ];
+
+  var totalMobil = devices.filter(function(d){return d.last.tipo_dispositivo==="MOVIL";}).length;
+  var totalPrint = devices.filter(function(d){return d.last.tipo_dispositivo==="IMPRESORA";}).length;
+
+  var dark = isDark();
+  var st = getST();
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",
+      zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
+      <div onClick={function(e){e.stopPropagation();}} style={{
+        background: dark ? "var(--c-surface)" : "#fff",
+        borderRadius:14, width:"100%",maxWidth:860,maxHeight:"90vh",overflow:"hidden",
+        display:"flex",flexDirection:"column",boxShadow:"0 24px 64px rgba(0,0,0,.5)"}}>
+
+        {/* Header */}
+        <div style={{padding:"16px 20px",background:dark?"var(--c-bg)":"#FFFFFF",flexShrink:0,
+          borderBottom:"1px solid "+(dark?"var(--c-border)":"#E8E4DE"),
+          display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:16,fontWeight:800,color:"var(--c-text)"}}>📦 Gestión de dispositivos</div>
+            <div style={{fontSize:12,color:"var(--c-text2)",marginTop:2}}>
+              {devices.length} dispositivos · 📱 {totalMobil} móviles · 🖨 {totalPrint} impresoras
+            </div>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <button onClick={function(){setShowAdd(true);}}
+              style={{padding:"6px 14px",background:"#2D6A4F",border:"none",borderRadius:7,
+                color:"#fff",fontSize:13,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"}}>
+              + Nuevo dispositivo
+            </button>
+            <button onClick={onClose} style={{background:dark?"var(--c-border)":"#F2F0EC",border:"none",color:"var(--c-text2)",
+              fontSize:18,cursor:"pointer",padding:"6px 10px",borderRadius:8,lineHeight:1}}>✕</button>
+          </div>
+        </div>
+
+        {/* Filtros */}
+        <div style={{padding:"10px 20px",borderBottom:"1px solid "+(dark?"var(--c-border)":"#E8E4DE"),flexShrink:0,
+          background:dark?"var(--c-bg)":"#F9F8F5",display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+          <input value={search} onChange={function(e){setSearch(e.target.value);}}
+            placeholder="Buscar serie, modelo, empleado, IMEI..."
+            style={{flex:1,minWidth:200,padding:"7px 10px",
+              border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),
+              borderRadius:6,fontSize:13,outline:"none",
+              background:dark?"var(--c-surface)":"#fff",color:"var(--c-text)"}}/>
+          <select value={typeFilter} onChange={function(e){setTypeFilter(e.target.value);}}
+            style={{padding:"7px 10px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),borderRadius:6,
+              fontSize:13,background:dark?"var(--c-surface)":"#fff",color:"var(--c-text)"}}>
+            <option value="todos">📱🖨 Todos</option>
+            <option value="MOVIL">📱 Móviles</option>
+            <option value="IMPRESORA">🖨 Impresoras</option>
+          </select>
+          <select value={statusFilter} onChange={function(e){setStatusFilter(e.target.value);}}
+            style={{padding:"7px 10px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),borderRadius:6,
+              fontSize:13,background:dark?"var(--c-surface)":"#fff",color:"var(--c-text)"}}>
+            {statuses.map(function(s) {
+              return <option key={s.key} value={s.key}>{s.label}</option>;
+            })}
+          </select>
+          <span style={{fontSize:12,color:"var(--c-text2)",whiteSpace:"nowrap"}}>
+            {filtered.length} resultado{filtered.length!==1?"s":""}
+          </span>
+        </div>
+
+        {/* Lista de dispositivos */}
+        <div style={{flex:1,overflowY:"auto",padding:"10px 20px"}}>
+          {filtered.length === 0 ? (
+            <div style={{textAlign:"center",padding:40,color:"var(--c-text2)"}}>
+              No se encontraron dispositivos
+            </div>
+          ) : (
+            <div style={{display:"flex",flexDirection:"column",gap:3}}>
+              {filtered.map(function(d) {
+                var s = st[d.status] || st.otro;
+                var isMovil = d.last.tipo_dispositivo === "MOVIL";
+                return (
+                  <div key={d.serie} className="hov"
+                    onClick={function(){ onDeviceClick(d.serie); onClose(); }}
+                    style={{background:dark?"var(--c-surface)":"#fff",borderRadius:8,border:"1px solid "+s.border,
+                      padding:"5px 10px",display:"flex",alignItems:"center",gap:8,minHeight:36}}>
+                    <span style={{fontSize:13,flexShrink:0}}>{isMovil?"📱":"🖨"}</span>
+                    <span style={{fontSize:12.5,fontWeight:600,color:"var(--c-text)",whiteSpace:"nowrap",
+                      overflow:"hidden",textOverflow:"ellipsis",minWidth:80,maxWidth:160}}>
+                      {d.last.modelo||"Sin modelo"}
+                    </span>
+                    <span style={{fontFamily:"var(--mono,'DM Mono',monospace)",fontSize:10.5,
+                      color:"var(--c-text2)",whiteSpace:"nowrap",flexShrink:0}}>
+                      {d.serie}
+                    </span>
+                    {d.last.titular && (
+                      <span style={{fontSize:11,color:"var(--c-text2)",whiteSpace:"nowrap",
+                        overflow:"hidden",textOverflow:"ellipsis",flex:1,minWidth:0}}>
+                        {d.last.titular}
+                      </span>
+                    )}
+                    {d.last.linea && (
+                      <span style={{fontSize:10.5,color:"var(--c-text2)",whiteSpace:"nowrap",flexShrink:0}}>
+                        ☎ {d.last.linea}
+                      </span>
+                    )}
+                    <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+                      <span style={{display:"inline-flex",alignItems:"center",gap:3,
+                        padding:"1px 7px",borderRadius:20,fontSize:10,fontWeight:600,
+                        color:s.color,background:s.bg,border:"1px solid "+s.border,whiteSpace:"nowrap"}}>
+                        {s.icon} {s.short}
+                      </span>
+                      <span style={{fontSize:10,color:"var(--c-text3)",whiteSpace:"nowrap"}}>
+                        {fmt(d.last.fecha)} · {(deviceHistory[d.serie]||[]).length} mov.
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div style={{padding:"10px 20px",borderTop:"1px solid "+(dark?"var(--c-border)":"#e5e7eb"),flexShrink:0,
+          background:dark?"var(--c-bg)":"#F9F8F5",display:"flex",justifyContent:"flex-end"}}>
+          <button onClick={onClose} style={{padding:"8px 20px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),borderRadius:6,
+            background:dark?"var(--c-surface)":"#FFFFFF",color:"var(--c-text)",cursor:"pointer",fontSize:13,fontWeight:600}}>
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      {/* Sub-modal: añadir movimiento nuevo */}
+      {showAdd && (
+        <AddModal
+          onSave={function(rec){ onAddMovement(rec); setShowAdd(false); }}
+          onClose={function(){setShowAdd(false);}}
+          allMovements={DB.movements}
+        />
+      )}
+    </div>
+  );
+}
+
+
+// Modal: Gestión de empleados
+function EmployeesModal(props) {
+  var onClose = props.onClose, onSave = props.onSave;
+  var allMovements = props.movements || DB.movements;
+  var [list, setList] = useState(ACTIVE_LIST.slice());
+  var [newName, setNewName] = useState("");
+  var [search, setSearch] = useState("");
+
+  function toggleActive(name) {
+    setList(function(prev) {
+      var idx = -1;
+      for (var i = 0; i < prev.length; i++) {
+        if (norm(prev[i]) === norm(name)) { idx = i; break; }
+      }
+      if (idx !== -1) {
+        var next = prev.slice(); next.splice(idx, 1); return next;
+      } else {
+        return prev.concat([name]);
+      }
+    });
+  }
+
+  function addNew() {
+    var trimmed = newName.trim();
+    if (!trimmed) return;
+    var already = list.some(function(n) { return norm(n) === norm(trimmed); });
+    if (already) { alert("Ya está en la lista de activos."); return; }
+    setList(function(prev) { return prev.concat([trimmed.toUpperCase()]); });
+    setNewName("");
+  }
+
+  function handleSave() { onSave(list); onClose(); }
+
+  var q = norm(search);
+  var activeNorms = new Set(list.map(function(n){ return norm(n); }));
+
+  // Activos filtrados
+  var activeFiltered = list
+    .filter(function(n){ return !q || norm(n).indexOf(q) !== -1; })
+    .sort(function(a,b){ return a.localeCompare(b); });
+
+  // Inactivos conocidos (aparecen en movimientos con tipo_empleado pero no en lista activa)
+  var seenNorms = {};
+  var knownInactive = [];
+  allMovements.forEach(function(m) {
+    if (!m.tipo_empleado || !m.titular) return;
+    var t = m.titular.trim();
+    var tn = norm(t);
+    if (activeNorms.has(tn)) return;
+    if (seenNorms[tn]) return;
+    seenNorms[tn] = true;
+    if (!q || tn.indexOf(q) !== -1) knownInactive.push(t);
+  });
+  knownInactive.sort(function(a,b){ return a.localeCompare(b); });
+
+  var dark = isDark();
+  var lbStyle = {display:"block",fontSize:10,fontWeight:700,color:"var(--c-text2)",
+    textTransform:"uppercase",letterSpacing:.5,marginBottom:6};
+  var rowActive = {display:"flex",alignItems:"center",gap:10,
+    padding:"8px 10px",borderRadius:8,marginBottom:4,
+    background:dark?"#243A2E":"#f0fdf4",border:"1px solid "+(dark?"#3A6A4A":"#86efac")};
+  var rowInactive = {display:"flex",alignItems:"center",gap:10,
+    padding:"8px 10px",borderRadius:8,marginBottom:4,
+    background:dark?"#3D2460":"#f5f3ff",border:"1px solid "+(dark?"#6B3A9A":"#c4b5fd")};
+  var btnToInactive = {padding:"4px 10px",border:"1px solid "+(dark?"#6A2A2A":"#fca5a5"),borderRadius:6,
+    background:dark?"#3A2020":"#fff",cursor:"pointer",fontSize:11,color:dark?"#F87171":"#b91c1c",fontWeight:600,flexShrink:0};
+  var btnToActive = {padding:"4px 10px",border:"1px solid "+(dark?"#3A6A4A":"#86efac"),borderRadius:6,
+    background:dark?"#1E2E22":"#fff",cursor:"pointer",fontSize:11,color:dark?"#52C98A":"#16a34a",fontWeight:600,flexShrink:0};
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",
+      zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:12}}>
+      <div onClick={function(e){e.stopPropagation();}} style={{
+        background:dark?"var(--c-surface)":"#fff",
+        borderRadius:14,width:"100%",maxWidth:540,maxHeight:"88vh",overflow:"hidden",
+        display:"flex",flexDirection:"column",boxShadow:"0 24px 64px rgba(0,0,0,.5)"}}>
+
+        {/* Header */}
+        <div style={{padding:"16px 20px",background:dark?"var(--c-bg)":"#FFFFFF",flexShrink:0,
+          borderBottom:"1px solid "+(dark?"var(--c-border)":"#E8E4DE"),
+          display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:16,fontWeight:800,color:"var(--c-text)"}}>👥 Gestión de empleados</div>
+            <div style={{fontSize:12,color:"var(--c-text2)",marginTop:2}}>{list.length} activos · {knownInactive.length} inactivos conocidos</div>
+          </div>
+          <button onClick={onClose} style={{background:dark?"var(--c-border)":"#F2F0EC",border:"none",color:"var(--c-text2)",
+            fontSize:18,cursor:"pointer",padding:"6px 10px",borderRadius:8,lineHeight:1}}>✕</button>
+        </div>
+
+        {/* Añadir nuevo — fijo */}
+        <div style={{padding:"12px 20px",borderBottom:"1px solid "+(dark?"var(--c-border)":"#E8E4DE"),flexShrink:0,background:dark?"var(--c-bg)":"#F9F8F5"}}>
+          <label style={lbStyle}>Añadir nuevo empleado</label>
+          <div style={{display:"flex",gap:8}}>
+            <input value={newName} onChange={function(e){setNewName(e.target.value);}}
+              onKeyDown={function(e){if(e.key==="Enter")addNew();}}
+              placeholder="Nombre del nuevo empleado..."
+              style={{flex:1,padding:"8px 10px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),borderRadius:6,
+                fontSize:13,outline:"none",background:dark?"var(--c-surface)":"#fff",color:"var(--c-text)"}}/>
+            <button onClick={addNew}
+              style={{padding:"8px 14px",border:"none",borderRadius:6,background:"#2D6A4F",
+                color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700,whiteSpace:"nowrap"}}>
+              + Añadir
+            </button>
+          </div>
+        </div>
+
+        {/* Buscador — fijo */}
+        <div style={{padding:"10px 20px",borderBottom:"1px solid "+(dark?"var(--c-border)":"#E8E4DE"),flexShrink:0,background:dark?"var(--c-surface)":"#fff"}}>
+          <input value={search} onChange={function(e){setSearch(e.target.value);}}
+            placeholder="Buscar empleado..."
+            style={{width:"100%",padding:"7px 10px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),borderRadius:6,
+              fontSize:13,outline:"none",background:dark?"var(--c-bg)":"#fff",color:"var(--c-text)"}}/>
+        </div>
+
+        {/* Área scrollable */}
+        <div style={{flex:1,overflowY:"auto",padding:"14px 20px"}}>
+
+          {/* Activos */}
+          <div style={{fontSize:11,fontWeight:700,color:dark?"#52C98A":"#16a34a",textTransform:"uppercase",
+            letterSpacing:.5,marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
+            ✅ Empleados activos
+            <span style={{background:dark?"#243A2E":"#dcfce7",color:dark?"#52C98A":"#16a34a",padding:"1px 8px",
+              borderRadius:10,fontWeight:700}}>{activeFiltered.length}</span>
+          </div>
+
+          {activeFiltered.length === 0 && (
+            <div style={{textAlign:"center",padding:"16px 0",color:"var(--c-text2)",fontSize:13,marginBottom:10}}>
+              No hay empleados activos
+            </div>
+          )}
+
+          {activeFiltered.map(function(name) {
+            return (
+              <div key={name} style={rowActive}>
+                <span style={{fontSize:15}}>👤</span>
+                <span style={{flex:1,fontSize:13,fontWeight:600,color:dark?"#52C98A":"#14532d"}}>{name}</span>
+                <span style={{fontSize:11,background:dark?"#243A2E":"#dcfce7",color:dark?"#52C98A":"#16a34a",
+                  padding:"1px 8px",borderRadius:10,border:"1px solid "+(dark?"#3A6A4A":"#86efac"),
+                  fontWeight:700,flexShrink:0}}>ACTIVO</span>
+                <button onClick={function(){toggleActive(name);}} style={btnToInactive}>
+                  → Inactivo
+                </button>
+              </div>
+            );
+          })}
+
+          {/* Separador */}
+          {knownInactive.length > 0 && (
+            <div style={{marginTop:20,marginBottom:10,borderTop:"2px solid "+(dark?"var(--c-border)":"#f1f5f9"),paddingTop:16}}>
+              <div style={{fontSize:11,fontWeight:700,color:dark?"#C084FC":"#7c3aed",textTransform:"uppercase",
+                letterSpacing:.5,marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
+                ⚠️ Empleados inactivos conocidos
+                <span style={{background:dark?"#3D2460":"#f5f3ff",color:dark?"#C084FC":"#7c3aed",padding:"1px 8px",
+                  borderRadius:10,fontWeight:700}}>{knownInactive.length}</span>
+              </div>
+
+              {knownInactive.map(function(name) {
+                return (
+                  <div key={name} style={rowInactive}>
+                    <span style={{fontSize:15}}>⚠️</span>
+                    <span style={{flex:1,fontSize:13,fontWeight:600,color:dark?"#C084FC":"#7c3aed"}}>{name}</span>
+                    <span style={{fontSize:11,background:dark?"#3D2460":"#f5f3ff",color:dark?"#C084FC":"#7c3aed",
+                      padding:"1px 8px",borderRadius:10,border:"1px solid "+(dark?"#6B3A9A":"#c4b5fd"),
+                      fontWeight:700,flexShrink:0}}>INACTIVO</span>
+                    <button onClick={function(){toggleActive(name);}} style={btnToActive}>
+                      → Activo
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+        </div>
+
+        {/* Footer — fijo */}
+        <div style={{padding:"12px 20px",borderTop:"1px solid "+(dark?"var(--c-border)":"#e5e7eb"),flexShrink:0,
+          display:"flex",justifyContent:"space-between",alignItems:"center",background:dark?"var(--c-bg)":"#F9F8F5"}}>
+          <div style={{fontSize:12,color:"var(--c-text2)"}}>Los cambios afectan al estado de los dispositivos.</div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={onClose} style={{padding:"8px 16px",border:"1px solid "+(dark?"var(--c-border2)":"#d1d5db"),
+              borderRadius:6,background:dark?"var(--c-surface)":"#fff",color:"var(--c-text)",cursor:"pointer",fontSize:13}}>Cancelar</button>
+            <button onClick={handleSave} style={{padding:"8px 20px",border:"none",
+              borderRadius:6,background:"#2D6A4F",color:"#fff",cursor:"pointer",
+              fontSize:13,fontWeight:700}}>Guardar cambios</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// EmpBlock — tarjeta por empleado con DeviceRows (formato como "No devueltos")
+function EmpBlock(bp) {
+  var k = bp.k, v = bp.v, deviceHistory = bp.deviceHistory, onDeviceClick = bp.onDeviceClick, onAddMov = bp.onAddMov;
+  var hasNoRet = v.devices.some(function(d){return d.status==="no_devuelto";});
+  var isInactive = !v.active;
+  var dark = isDark();
+  var borderCol = isInactive ? (dark ? "#6B3A9A" : "#c4b5fd") : (dark ? "var(--c-border)" : "#E5E2DD");
+  var headBg = isInactive ? (dark ? "#2A1F3D" : "#f5f0ff") : (dark ? "var(--c-bg)" : "#F7F6F3");
+
+  return (
+    <div style={{
+      border: "1px solid " + borderCol,
+      borderLeft: isInactive ? "3px solid #7c3aed" : "1px solid " + borderCol,
+      borderRadius: 10,
+      overflow: "hidden",
+      background: dark ? "var(--c-surface)" : "#fff",
+    }}>
+      {/* Cabecera del empleado */}
+      <div style={{
+        display:"flex",alignItems:"center",gap:8,
+        padding:"6px 14px",
+        background: headBg,
+        borderBottom:"1px solid "+borderCol,
+      }}>
+        {isInactive && <span style={{color:"#9CA3AF",fontSize:11}}>⚠</span>}
+        <span style={{fontSize:13,fontWeight:700,color:"var(--c-text)"}}>{k}</span>
+        <span style={{fontSize:11,color:"var(--c-text2)"}}>· {v.devices.length} dispositivo{v.devices.length!==1?"s":""}</span>
+        {onAddMov && (
+          <button onClick={function(e){e.stopPropagation();var d=v.devices[0];onAddMov(d&&d.serie,d&&d.last);}}
+            style={{
+              marginLeft:"auto",
+              padding:"3px 9px",border:"1px solid "+(dark?"var(--c-border)":"#E0DDD8"),borderRadius:5,
+              background:"transparent",color:"var(--c-text2)",
+              cursor:"pointer",fontSize:10,fontWeight:500,
+              whiteSpace:"nowrap", transition:"all .12s",
+            }}
+            onMouseEnter={function(e){e.currentTarget.style.background=dark?"var(--c-border)":"#F2F0EC";e.currentTarget.style.color=dark?"var(--c-text)":"#1A1916";}}
+            onMouseLeave={function(e){e.currentTarget.style.background="transparent";e.currentTarget.style.color="var(--c-text2)";}}>
+            + {T("addMov")}
+          </button>
+        )}
+      </div>
+      {/* DeviceRows */}
+      <div style={{padding:"8px 12px",display:"flex",flexDirection:"column",gap:3}}>
+        {v.devices.length === 0 && (
+          <span style={{fontSize:11,color:"var(--c-text3)",fontStyle:"italic",padding:"4px 0"}}>{T("noDevices")}</span>
+        )}
+        {v.devices.map(function(d){
+          return <DeviceRow key={d.serie} serie={d.serie} last={d.last} status={d.status} isDup={d.isDup}
+            histCount={(deviceHistory[d.serie]||[]).length} showObs={true} onClick={function(){onDeviceClick(d.serie);}}/>;
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Vista Empleados
+function ViewEmpleados(props) {
+  var devices = props.devices, movements = props.movements||[], deviceHistory = props.deviceHistory, onDeviceClick = props.onDeviceClick, onAddMov = props.onAddMov;
+  var [search, setSearch] = useState("");
+  var [showInactive, setShowInactive] = useState(true);
+  var [devFilter, setDevFilter] = useState("todos");
+  var [tipoEmpFilter, setTipoEmpFilter] = useState("todos");
+
+  var empMap = useMemo(function() {
+    var tipoByName = {};
+    movements.forEach(function(m){ if (m.tipo_empleado && m.titular) tipoByName[norm(m.titular)] = m.tipo_empleado; });
+    var map = {};
+    ACTIVE_LIST.forEach(function(e) { map[norm(e)] = {name:e, active:true, tipo_empleado:tipoByName[norm(e)]||"SIN TIPO", devices:[]}; });
+    devices.forEach(function(d) {
+      var t=(d.last.titular||"").trim(), te=d.last.tipo_empleado;
+      if (!te||!t) return;
+      var tn=norm(t);
+      if (!map[tn]) map[tn]={name:t, active:false, tipo_empleado:te, devices:[]};
+      if (!map[tn].tipo_empleado||map[tn].tipo_empleado==="SIN TIPO") map[tn].tipo_empleado=te;
+      map[tn].devices.push(d);
+    });
+    return map;
+  }, [devices, movements]);
+
+  var empGroups = useMemo(function() {
+    var q = norm(search);
+    var all = Object.entries(empMap);
+    var matchFilter = function(entry) {
+      var v=entry[1];
+      if (!q) return true;
+      if (norm(v.name).indexOf(q)!==-1) return true;
+      return v.devices.some(function(d){ return norm(d.last.modelo||"").indexOf(q)!==-1||norm(d.serie).indexOf(q)!==-1; });
+    };
+    var applyDevFilter = function(v) {
+      if (devFilter==="todos") return v;
+      return Object.assign({},v,{devices:v.devices.filter(function(d){return d.last.tipo_dispositivo===devFilter;})});
+    };
+    function groupByTipo(entries) {
+      var tm={};
+      entries.forEach(function(e){
+        var v=applyDevFilter(e[1]);
+        var te=(v.tipo_empleado||"SIN TIPO").toUpperCase();
+        if (!tm[te]) tm[te]=[];
+        tm[te].push(v);
+      });
+      return Object.entries(tm).sort(function(a,b){return a[0].localeCompare(b[0]);});
+    }
+    var tipoMatch = function(e){ return tipoEmpFilter==="todos" || (e[1].tipo_empleado||"SIN TIPO").toUpperCase()===tipoEmpFilter; };
+    var activeEntries=all.filter(function(e){return e[1].active;}).filter(matchFilter).filter(tipoMatch);
+    var inactiveEntries=all.filter(function(e){return !e[1].active&&e[1].devices.length>0;}).filter(matchFilter).filter(tipoMatch)
+      .filter(function(e){return devFilter==="todos"||applyDevFilter(e[1]).devices.length>0;});
+    return { activeByTipo:groupByTipo(activeEntries), inactiveByTipo:groupByTipo(inactiveEntries), activeCount:activeEntries.length, inactiveCount:inactiveEntries.length };
+  }, [empMap, search, devFilter, tipoEmpFilter]);
+
+  return (
+    <div>
+      {/* Fila única: título + filtros */}
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10,flexWrap:"wrap"}}>
+        <div style={{fontSize:14,fontWeight:700,color:"#16a34a",textTransform:"uppercase",letterSpacing:.6,display:"flex",alignItems:"center",gap:6,marginRight:6}}>
+          {T("activeEmps")} <span style={{background:isDark()?"#243A2E":"#dcfce7",color:isDark()?"#52C98A":"#16a34a",padding:"1px 9px",borderRadius:10,fontWeight:700,fontSize:13}}>{empGroups.activeCount}</span>
+        </div>
+        <input value={search} onChange={function(e){setSearch(e.target.value);}} placeholder={T("searchEmp")}
+          style={{padding:"6px 12px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,width:240,outline:"none",background:"var(--c-surface)",color:"var(--c-text)"}}/>
+        <select value={devFilter} onChange={function(e){setDevFilter(e.target.value);}}
+          style={{padding:"6px 10px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,background:"var(--c-surface)",color:"var(--c-text)"}}>
+          <option value="todos">{T("allDevices")}</option>
+          <option value="MOVIL">{T("onlyMobiles")}</option>
+          <option value="IMPRESORA">{T("onlyPrinters")}</option>
+        </select>
+        <select value={tipoEmpFilter} onChange={function(e){setTipoEmpFilter(e.target.value);}}
+          style={{padding:"6px 10px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,background:"var(--c-surface)",color:"var(--c-text)"}}>
+          <option value="todos">👥 Todos los tipos</option>
+          <option value="XÒFER">🚗 Xòfer</option>
+          <option value="COMERCIAL">💼 Comercial</option>
+          <option value="OFICINA">🏢 Oficina</option>
+          <option value="PRODUCCIÓ">🏭 Producció</option>
+          <option value="PRODUCCIÓN">🏭 Producción</option>
+        </select>
+        <span style={{fontSize:12,color:"var(--c-text2)",marginLeft:4}}>{T("activeCount",empGroups.activeCount,empGroups.inactiveCount)}</span>
+      </div>
+
+      {/* Activos agrupados por tipo */}
+      <div style={{marginBottom:6}}>
+        {empGroups.activeByTipo.map(function(tg){
+          var tipoLabel=tg[0], emps=tg[1];
+          return (
+            <div key={tipoLabel} style={{marginBottom:20}}>
+              <div style={{fontSize:10,fontWeight:700,color:"#0891b2",textTransform:"uppercase",letterSpacing:1,marginBottom:8,borderLeft:"3px solid #0891b2",paddingLeft:8,display:"flex",alignItems:"center",gap:6}}>
+                {tipoLabel} <span style={{color:"#9B9892",fontWeight:400,textTransform:"none"}}>({emps.length})</span>
+              </div>
+              <div style={{display:"flex",flexDirection:"column",gap:3}}>
+                {emps.sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(v){
+                  return <EmpBlock key={v.name} k={v.name} v={v} deviceHistory={deviceHistory} onDeviceClick={onDeviceClick} onAddMov={onAddMov}/>;
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Inactivos agrupados por tipo */}
+      {empGroups.inactiveCount > 0 && (
+        <div>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+            <div style={{fontSize:11,fontWeight:700,color:isDark()?"#C084FC":"#7c3aed",textTransform:"uppercase",letterSpacing:.6,display:"flex",alignItems:"center",gap:6}}>
+              {T("inactiveEmps")} <span style={{background:isDark()?"#3D2460":"#f5f3ff",color:isDark()?"#C084FC":"#7c3aed",padding:"1px 8px",borderRadius:10,fontWeight:700}}>{empGroups.inactiveCount}</span>
+            </div>
+            <button onClick={function(){setShowInactive(function(s){return !s;});}}
+              style={{fontSize:11,padding:"3px 10px",border:"1px solid "+(isDark()?"#6B3A9A":"#c4b5fd"),borderRadius:6,background:isDark()?"#2D1A4A":"#fff",cursor:"pointer",color:isDark()?"#C084FC":"#7c3aed"}}>
+              {showInactive?T("hide"):T("show")}
+            </button>
+          </div>
+          {showInactive && (
+            <div>
+              {empGroups.inactiveByTipo.map(function(tg){
+                var tipoLabel=tg[0], emps=tg[1];
+                return (
+                  <div key={tipoLabel} style={{marginBottom:20}}>
+                    <div style={{fontSize:10,fontWeight:700,color:isDark()?"var(--c-text2)":"#6B7280",textTransform:"uppercase",letterSpacing:1,marginBottom:8,borderLeft:"3px solid #7c3aed",paddingLeft:8,display:"flex",alignItems:"center",gap:6}}>
+                      {tipoLabel} <span style={{color:"#9B9892",fontWeight:400,textTransform:"none"}}>({emps.length})</span>
+                    </div>
+                    <div style={{display:"flex",flexDirection:"column",gap:3}}>
+                      {emps.sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(v){
+                        return <EmpBlock key={v.name} k={v.name} v={v} deviceHistory={deviceHistory} onDeviceClick={onDeviceClick} onAddMov={onAddMov}/>;
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Vista Grupo
+function ViewGrupo(props) {
+  var grupo = props.grupo, devices = props.devices, deviceHistory = props.deviceHistory, onDeviceClick = props.onDeviceClick;
+  var [search, setSearch] = useState("");
+  var [devFilter, setDevFilter] = useState("todos");
+
+  var filtered = useMemo(function() {
+    var q = norm(search);
+    return devices
+      .filter(function(d) { return grupo.statuses.indexOf(d.status) !== -1; })
+      .filter(function(d) { return devFilter === "todos" || d.last.tipo_dispositivo === devFilter; })
+      .filter(function(d) {
+        if (!q) return true;
+        var m = d.last;
+        return [m.serie, m.titular, m.modelo, m.linea, m.imei1, m.obs].some(function(v) {
+          return v && norm(String(v)).indexOf(q) !== -1;
+        });
+      });
+  }, [devices, grupo, search, devFilter]);
+
+  // Agrupación por empleado para "no_devuelto"
+  var byEmployee = useMemo(function() {
+    if (grupo.key !== "no_devuelto") return null;
+    var map = {};
+    filtered.forEach(function(d) {
+      var name = (d.last.titular || "Desconocido").trim();
+      if (!map[name]) map[name] = [];
+      map[name].push(d);
+    });
+    return Object.entries(map).sort(function(a, b) {
+      var aPdte = a[1].some(function(d){return d.status==="pendiente_recibir";});
+      var bPdte = b[1].some(function(d){return d.status==="pendiente_recibir";});
+      if (aPdte && !bPdte) return -1;
+      if (!aPdte && bPdte) return 1;
+      return a[0].localeCompare(b[0]);
+    });
+  }, [filtered, grupo]);
+
+  // Agrupación por tipo/motivo para "fuera" — ya no se usa, sustituido por byTipo
+  var byFuera = null;
+
+  // Agrupación por tipo de dispositivo para "disponible", "fuera", "madrid"
+  var byTipo = useMemo(function() {
+    if (grupo.key !== "disponible" && grupo.key !== "fuera" && grupo.key !== "madrid") return null;
+    return {
+      moviles:    filtered.filter(function(d){return d.last.tipo_dispositivo==="MOVIL";}),
+      impresoras: filtered.filter(function(d){return d.last.tipo_dispositivo==="IMPRESORA";}),
+    };
+  }, [filtered, grupo]);
+
+  function renderDeviceGrid(items) {
+    return (
+      <div style={{padding:"8px 16px",display:"flex",flexDirection:"column",gap:3}}>
+        {items.map(function(d){
+          return <DeviceRow key={d.serie} serie={d.serie} last={d.last} status={d.status} isDup={d.isDup}
+            histCount={(deviceHistory[d.serie]||[]).length} showObs={true} onClick={function(){onDeviceClick(d.serie);}}/>;
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{background:isDark()?"var(--c-surface)":"#fff",borderRadius:12,border:"1px solid "+(isDark()?"var(--c-border)":"#e5e7eb"),
+        padding:"14px 18px",marginBottom:14,display:"flex",alignItems:"center",gap:14}}>
+        <span style={{fontSize:30}}>{grupo.icon}</span>
+        <div style={{flex:1}}>
+          <div style={{fontSize:18,fontWeight:800,color:isDark()?"var(--c-text)":"#0f172a"}}>{grupo.label}</div>
+          <div style={{fontSize:13,color:"var(--c-text2)"}}>{grupo.desc}</div>
+        </div>
+        <div style={{fontSize:30,fontWeight:800,color:isDark()?"var(--c-text)":"#0f172a"}}>{filtered.length}</div>
+      </div>
+
+      <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
+        <input value={search} onChange={function(e){setSearch(e.target.value);}} placeholder={T("searchEmp")}
+          style={{padding:"7px 12px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,width:260,outline:"none",background:"var(--c-surface)",color:"var(--c-text)"}}/>
+        <select value={devFilter} onChange={function(e){setDevFilter(e.target.value);}}
+          style={{padding:"7px 10px",border:"1px solid var(--c-border2)",borderRadius:7,fontSize:13,background:"var(--c-surface)",color:"var(--c-text)"}}>
+          <option value="todos">{T("allDevices")}</option>
+          <option value="MOVIL">{T("onlyMobiles")}</option>
+          <option value="IMPRESORA">{T("onlyPrinters")}</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div style={{textAlign:"center",padding:40,color:"var(--c-text2)",background:"var(--c-surface)",borderRadius:12,border:"1px solid var(--c-border)"}}>{T("noDevices")}</div>
+
+      ) : grupo.key === "no_devuelto" && byEmployee ? (
+        // Agrupado por empleado inactivo — tarjetas por dispositivo, una sección por empleado
+        <div style={{display:"flex",flexDirection:"column",gap:16}}>
+          {byEmployee.map(function(entry) {
+            var empName=entry[0], empDevices=entry[1];
+            var isPdte=empDevices.some(function(d){return d.status==="pendiente_recibir";});
+            var grpIcon=isPdte?"📥":"⚠️";
+            return (
+              <div key={empName} style={{
+                border:"1px solid "+(isDark()?"#6B3A9A":"#c4b5fd"),
+                borderRadius:10,
+                overflow:"hidden",
+              }}>
+                {/* Cabecera del empleado */}
+                <div style={{
+                  display:"flex",alignItems:"center",gap:8,
+                  padding:"7px 14px",
+                  background:isDark()?"#2A1F3D":"#f5f0ff",
+                  borderBottom:"1px solid "+(isDark()?"#6B3A9A":"#c4b5fd"),
+                }}>
+                  <span style={{fontSize:13}}>{grpIcon}</span>
+                  <span style={{fontSize:13,fontWeight:700,color:"var(--c-text)"}}>{empName}</span>
+                  <span style={{fontSize:11,color:"var(--c-text2)"}}>· {empDevices.length} dispositivo{empDevices.length!==1?"s":""} sin devolver</span>
+                </div>
+                {/* DeviceRows */}
+                <div style={{padding:"8px 16px",display:"flex",flexDirection:"column",gap:3}}>
+                  {empDevices.map(function(d){
+                    return <DeviceRow key={d.serie} serie={d.serie} last={d.last} status={d.status} isDup={d.isDup}
+                      histCount={(deviceHistory[d.serie]||[]).length} showObs={true} onClick={function(){onDeviceClick(d.serie);}}/>;
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+      ) : byTipo ? (
+        // Agrupado por tipo de dispositivo: Móviles / Impresoras
+        <div style={{display:"flex",flexDirection:"column",gap:16}}>
+          {[
+            {items:byTipo.moviles,    label:"Móviles",    icon:"📱", border:isDark()?"#2A4580":"#bfdbfe", bg:isDark()?"#1E2D50":"#eff6ff", color:isDark()?"#60A5FA":"#1d4ed8"},
+            {items:byTipo.impresoras, label:"Impresoras", icon:"🖨", border:isDark()?"#3A6A4A":"#bbf7d0", bg:isDark()?"#243A2E":"#f0fdf4", color:isDark()?"#52C98A":"#15803d"},
+          ].map(function(grp){
+            if (grp.items.length===0) return null;
+            return (
+              <div key={grp.label}>
+                {/* Cabecera compacta en una línea */}
+                <div style={{
+                  display:"flex",alignItems:"center",gap:8,
+                  marginBottom:6,padding:"4px 0",
+                  borderBottom:"1px solid #EEECEA",
+                }}>
+                  <span style={{fontSize:13}}>{grp.icon}</span>
+                  <span style={{fontSize:12,fontWeight:600,color:grp.color}}>{grp.label}</span>
+                  <span style={{fontSize:11,color:"#9B9892"}}>· {grp.items.length} dispositivo{grp.items.length!==1?"s":""}</span>
+                </div>
+                {renderDeviceGrid(grp.items)}
+              </div>
+            );
+          })}
+        </div>
+
+      ) : grupo.statuses.length > 1 ? (
+        // Multi-estado (ej: reparacion + pendiente)
+        <div>
+          {grupo.statuses.map(function(st){
+            var stDevices=filtered.filter(function(d){return d.status===st;});
+            if (stDevices.length===0) return null;
+            return (
+              <div key={st} style={{marginBottom:18}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+                  <Badge status={st}/>
+                  <span style={{fontSize:12,color:"#9B9892"}}>{stDevices.length} dispositivos</span>
+                </div>
+                <div style={{display:"flex",flexDirection:"column",gap:3}}>
+                  {stDevices.map(function(d){
+                    return <DeviceRow key={d.serie} serie={d.serie} last={d.last} status={d.status} isDup={d.isDup}
+                      histCount={(deviceHistory[d.serie]||[]).length} showObs={true} onClick={function(){onDeviceClick(d.serie);}}/>;
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        // Lista simple
+        <div style={{display:"flex",flexDirection:"column",gap:3}}>
+          {filtered.map(function(d){
+            return <DeviceRow key={d.serie} serie={d.serie} last={d.last} status={d.status} isDup={d.isDup}
+              histCount={(deviceHistory[d.serie]||[]).length} showObs={true} onClick={function(){onDeviceClick(d.serie);}}/>;
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Persistencia en localStorage (fuera del componente) ──────────────────
+var STORAGE_KEY = "dispositivos_app_v9";
+var DRIVE_API = "https://gestiodedispositius.lola-naturkenva.workers.dev";
+
+function loadFromStorage() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.movements) || !Array.isArray(parsed.employees)) return null;
+    return parsed;
+  } catch(e) { return null; }
+}
+
+function saveToStorage(movs, empList, phLines) {
+  var data = {movements: movs, employees: empList, phoneLines: phLines||[]};
+  // Guardar en localStorage
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {
+    console.warn("No se pudo guardar en localStorage:", e);
+  }
+  // Guardar en Drive (asíncrono, sin bloquear)
+  saveToDrive(data);
+}
+
+var _driveStatus = "loading"; // "loading" | "idle" | "saving" | "ok" | "error"
+var _driveStatusListeners = [];
+function onDriveStatusChange(fn) { _driveStatusListeners.push(fn); }
+function setDriveStatus(s) {
+  _driveStatus = s;
+  _driveStatusListeners.forEach(function(fn){ try{fn(s);}catch(e){} });
+}
+
+function isDriveConfigured() {
+  return typeof DRIVE_API !== "undefined" && DRIVE_API && DRIVE_API.startsWith("https://");
+}
+
+function saveToDrive(data) {
+  if (!isDriveConfigured()) { setDriveStatus("error"); return; }
+  // Cinturón de seguridad: sin carga inicial completada, nada viaja a Drive
+  if (!window._driveLoadedOnce) { console.warn("saveToDrive bloqueado: Drive aún no cargado"); return; }
+  setDriveStatus("saving");
+  fetch(DRIVE_API, {
+    method: "POST",
+    body: JSON.stringify(data)
+  })
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      if (t === "OK") setDriveStatus("ok");
+      else { console.warn("Drive respuesta inesperada:", t); setDriveStatus("error"); }
+    })
+    .catch(function(e){
+      console.warn("Error guardando en Drive:", e);
+      setDriveStatus("error");
+    });
+}
+
+function loadFromDrive() {
+  if (!isDriveConfigured()) return Promise.resolve(null);
+  return fetch(DRIVE_API + "?t=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (!data || !Array.isArray(data.movements)) return null;
+      return data;
+    })
+    .catch(function(){ return null; });
+}
+
+// Carga inicial — prioridad: Drive > localStorage > DB embebida
+function _maxId(arr) {
+  if (!arr || !arr.length) return 0;
+  return arr.reduce(function(m, r) { return Math.max(m, Number(r.id) || 0); }, 0);
+}
+// Modo kiosco (enlace directo ?directorio): solo se puede consultar el
+// Directorio Telefónico y el listado PIN/PUK, sin acceso al resto de la app.
+var KIOSK_DIR = /[?#&](directorio|lineas|pinpuk)\b/i.test(window.location.search + window.location.hash);
+var _autoOpenLines = KIOSK_DIR;
+
+// Drive es la ÚNICA fuente de datos al arrancar.
+// El localStorage y el DB embebido NO se usan nunca para inicializar:
+// la app arranca vacía, muestra pantalla de carga y espera los datos de Drive.
+var _initMovements  = [];
+var _initEmployees  = [];
+var _initPhoneLines = [];
+
+// Sync globals con el estado inicial
+ACTIVE_LIST.length = 0;
+_initEmployees.forEach(function(n) { ACTIVE_LIST.push(n); });
+refreshActiveSet();
+
+// App principal
+function App(props) { /* v2 */
+  // ── Estado principal (persiste en localStorage) ───────────────────────────
+  var [movements, setMovements] = useState(_initMovements);
+  var [activeList, _setActiveList] = useState(_initEmployees);
+  var [view, setView] = useState("movimientos");
+  var readonly = props.readonly || false;
+  var [driveStatus, setDriveStatus_] = useState("idle");
+
+  // Registrar listener para el indicador de Drive
+  React.useEffect(function() {
+    onDriveStatusChange(setDriveStatus_);
+    // Cargar datos de Drive al arrancar y usar si son más recientes
+    setDriveStatus("loading");
+    loadFromDrive().then(function(driveData) {
+      if (!driveData) {
+        // Fallo de red/servidor: pantalla de error con reintento.
+        // NUNCA se muestra ni se sube nada — Drive queda intacto.
+        setLoadFailed(true);
+        setDriveStatus("error");
+        return;
+      }
+      // Cargar TODO desde Drive (única fuente de datos)
+      setMovements(driveData.movements || []);
+      var empList = driveData.employees || [];
+      _setActiveList(empList);
+      ACTIVE_LIST.length = 0;
+      empList.forEach(function(n){ ACTIVE_LIST.push(n); });
+      refreshActiveSet();
+      _setPhoneLines(Array.isArray(driveData.phoneLines) ? driveData.phoneLines : []);
+      // Copia en localStorage solo como respaldo de emergencia (nunca se lee al arrancar)
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(driveData)); } catch(e){}
+      window._driveLoadedOnce = true;
+      setDriveLoaded(true);
+      setDriveStatus("ok");
+    });
+  }, []);
+  var [selectedSerie, setSelectedSerie] = useState(null);
+  var [showAdd, setShowAdd] = useState(false);
+  var [addPreFill, setAddPreFill] = useState(null);
+  function openAdd(serie, lastMov) {
+    setAddPreFill(serie ? {
+      serie: serie||"", tipo_dispositivo:(lastMov&&lastMov.tipo_dispositivo)||"MOVIL",
+      modelo:(lastMov&&lastMov.modelo)||"", linea:(lastMov&&lastMov.linea)||"",
+      ext:(lastMov&&lastMov.ext)||"", imei1:(lastMov&&lastMov.imei1)||"",
+      imei2:(lastMov&&lastMov.imei2)||"", email:(lastMov&&lastMov.email)||"",
+    } : null);
+    setShowAdd(true);
+  }
+  var [showEmpModal, setShowEmpModal] = useState(false);
+  var [showDevModal, setShowDevModal] = useState(false);
+  var [showChat, setShowChat] = useState(false);
+  var [showDirModal, setShowDirModal] = useState(false);
+  var [showPhoneLinesModal, setShowPhoneLinesModal] = useState(false);
+  var [phoneLines, _setPhoneLines] = useState(_initPhoneLines);
+  var [driveLoaded, setDriveLoaded] = useState(false);
+  var [loadFailed, setLoadFailed] = useState(false);
+
+  // Modo kiosco: el Directorio siempre abierto; si se cierran ambos modales, se reabre
+  React.useEffect(function() {
+    if (KIOSK_DIR && driveLoaded && !showDirModal && !showPhoneLinesModal) {
+      setShowDirModal(true);
+    }
+  }, [driveLoaded, showDirModal, showPhoneLinesModal]);
+  function updatePhoneLines(newLines) {
+    _setPhoneLines(newLines);
+    saveToStorage(movements, activeList, newLines);
+  }
+  var [lang, setLangState] = useState('es');
+  function toggleLang() {
+    var next = lang === 'es' ? 'ca' : 'es';
+    setLang(next);
+    setLangState(next);
+  }
+  var [darkMode, setDarkMode] = useState(false);
+  function toggleDark() {
+    setDarkMode(function(d) {
+      var next = !d;
+      document.body.classList.toggle('dark', next);
+      return next;
+    });
+  }
+
+  // Sync globals when activeList changes
+  function updateActiveList(newList) {
+    var resolved = typeof newList === "function" ? newList(activeList) : newList;
+    ACTIVE_LIST.length = 0;
+    resolved.forEach(function(n) { ACTIVE_LIST.push(n); });
+    refreshActiveSet();
+    _setActiveList(resolved);
+    saveToStorage(movements, resolved);
+  }
+
+  var devData = useMemo(function() { return getDevices(movements); }, [movements]);
+  var deviceMap = devData.current, deviceHistory = devData.history;
+
+  var dupSeries = useMemo(function(){ return getDuplicateSeries(movements); }, [movements]);
+
+  var devices = useMemo(function() {
+    return Object.entries(deviceMap)
+      .map(function(e) { return {serie:e[0], last:e[1], status:getStatus(e[1]), isDup:dupSeries.has(e[0])}; })
+      .sort(function(a, b) { return (a.last.titular||"").localeCompare(b.last.titular||""); });
+  }, [deviceMap, dupSeries]);
+
+  var counts = useMemo(function() {
+    var c = {};
+    devices.forEach(function(d) { c[d.status] = (c[d.status]||0) + 1; });
+    return c;
+  }, [devices]);
+
+  var addMovement = useCallback(function(rec) {
+    setMovements(function(prev) {
+      var next = prev.concat([rec]);
+      // Auto-add employee to active list if has tipo_empleado and not already there
+      if (rec.tipo_empleado && rec.titular) {
+        var t = rec.titular.trim();
+        var tn = norm(t);
+        var already = ACTIVE_SET.has(tn);
+        if (!already) {
+          var newEmp = t.toUpperCase();
+          ACTIVE_LIST.push(newEmp);
+          refreshActiveSet();
+          _setActiveList(function(p) { return p.concat([newEmp]); });
+          saveToStorage(next, ACTIVE_LIST.slice(), phoneLines);
+          return next;
+        }
+      }
+      saveToStorage(next, ACTIVE_LIST.slice(), phoneLines);
+      return next;
+    });
+  }, [phoneLines]);
+
+  var updateMovement = useCallback(function(u) {
+    setMovements(function(prev) {
+      var next = prev.map(function(m) { return m.id === u.id ? u : m; });
+      saveToStorage(next, ACTIVE_LIST.slice(), phoneLines);
+      return next;
+    });
+  }, [phoneLines]);
+
+  var deleteMovement = useCallback(function(id) {
+    setMovements(function(prev) {
+      var next = prev.filter(function(m) { return m.id !== id; });
+      saveToStorage(next, ACTIVE_LIST.slice(), phoneLines);
+      return next;
+    });
+    setSelectedSerie(null);
+  }, [phoneLines]);
+
+  var _GRUPOS = getGRUPOS();
+  var VIEWS = [
+    {key:"movimientos", label:T("viewMovements"),    icon:"📋", count:movements.length},
+    {key:"empleados",   label:T("viewEmployees"),  icon:"👤", count:ACTIVE_LIST.length},
+  ].concat(_GRUPOS.map(function(g) {
+    return {key:g.key, label:g.label, icon:g.icon, iconColor:g.iconColor, count:g.statuses.reduce(function(a,s){return a+(counts[s]||0);},0)};
+  }));
+
+  var activeGrupo = _GRUPOS.find(function(g) { return g.key === view; });
+
+  // ── Pantalla bloqueante: nada visible ni editable hasta cargar Drive ──
+  if (!driveLoaded) {
+    return (
+      <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",
+        background:"var(--c-bg,#F7F6F3)"}}>
+        <div style={{textAlign:"center",padding:"40px"}}>
+          {!loadFailed ? (
+            <div>
+              <div style={{width:44,height:44,border:"4px solid #D8E8E0",borderTopColor:"#2D6A4F",
+                borderRadius:"50%",margin:"0 auto 18px",animation:"spin 0.9s linear infinite"}}/>
+              <div style={{fontSize:15,fontWeight:700,color:"var(--c-text)"}}>Cargando datos de Drive…</div>
+              <div style={{fontSize:12,color:"var(--c-text3)",marginTop:6}}>Espera un momento</div>
+            </div>
+          ) : (
+            <div>
+              <div style={{fontSize:34,marginBottom:12}}>⚠️</div>
+              <div style={{fontSize:15,fontWeight:700,color:"var(--c-text)"}}>No se han podido cargar los datos</div>
+              <div style={{fontSize:12,color:"var(--c-text3)",marginTop:6,marginBottom:18}}>
+                Comprueba la conexión a internet. No se ha modificado nada en Drive.
+              </div>
+              <button onClick={function(){window.location.reload();}}
+                style={{padding:"9px 22px",border:"none",borderRadius:8,background:"#2D6A4F",
+                  color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer"}}>
+                🔄 Reintentar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{minHeight:"100vh",background:"var(--c-bg,#F7F6F3)"}}>
+      {/* ── Top nav ── */}
+      <div style={{
+        background: darkMode ? "#424140" : "#FFFFFF",
+        position:"sticky",top:0,zIndex:100,
+        borderBottom: darkMode ? "1px solid #626060" : "1px solid #E8E4DE",
+        boxShadow:"0 1px 0 rgba(0,0,0,.08)"
+      }}>
+        {/* Brand + actions row */}
+        <div style={{maxWidth:"100%",margin:"0 auto",padding:"0 28px",height:56,display:"flex",alignItems:"center",gap:8,overflowX:"auto",background: darkMode ? "#4E4C4A" : "#EFECEA"}}>
+          {/* Title */}
+          <div style={{display:"flex",alignItems:"center",marginRight:8,flexShrink:0}}>
+            <span style={{
+              fontSize:14,fontWeight:600,color: darkMode ? "#ECEAE6" : "#1A1916",
+              letterSpacing:"-0.02em",whiteSpace:"nowrap"
+            }}>{T("appTitle")}</span>
+          </div>
+
+          <div style={{flex:1}}/>
+
+          {/* Secondary actions — ghost style */}
+          {[
+            {label:T("langBtn"), icon:"🌐", onClick:toggleLang, ghost:true},
+            {label:darkMode?"☀":"☾", onClick:toggleDark, active:darkMode, ghost:true},
+            {label:T("btnIA"), icon:"✦", onClick:function(){setShowChat(function(s){return !s;});}, active:showChat, ghost:true},
+          ].map(function(b,i){
+            return (
+              <button key={i} onClick={b.onClick}
+                style={{
+                  padding:"6px 12px",
+                  background: b.active ? (darkMode?"#2E4D3E":"#EBF5F0") : (darkMode?"#565452":"#FFFFFF"),
+                  border:"1px solid "+(b.active?(darkMode?"#3A5C4A":"#C7E5D8"):(darkMode?"#737170":"#E0DDD8")),
+                  borderRadius:7,
+                  color: b.active ? (darkMode?"#4ABA84":"#2D6A4F") : (darkMode?"#A09D98":"#6B6760"),
+                  fontSize:12,fontWeight:500,cursor:"pointer",
+                  whiteSpace:"nowrap",
+                  display:"flex",alignItems:"center",gap:5,
+                  transition:"all .15s"
+                }}
+                onMouseEnter={function(e){e.currentTarget.style.background=darkMode?"#626060":"#F2F0EC";e.currentTarget.style.borderColor=darkMode?"#7A7876":"#CECCCA";e.currentTarget.style.color=darkMode?"#ECEAE6":"#3D3B38";}}
+                onMouseLeave={function(e){e.currentTarget.style.background=b.active?(darkMode?"#2E4D3E":"#EBF5F0"):(darkMode?"#565452":"#FFFFFF");e.currentTarget.style.borderColor=b.active?(darkMode?"#3A5C4A":"#C7E5D8"):(darkMode?"#737170":"#E0DDD8");e.currentTarget.style.color=b.active?(darkMode?"#4ABA84":"#2D6A4F"):(darkMode?"#A09D98":"#6B6760");}}>
+                {b.icon && <span style={{fontSize:11}}>{b.icon}</span>}{b.label}
+              </button>
+            );
+          })}
+
+          {/* Divider */}
+          <div style={{width:1,height:24,background:darkMode?"#737170":"#E8E4DE",flexShrink:0}}/>
+
+          {/* Primary actions */}
+          {[
+            {label:T("btnDirectory"),  onClick:function(){setShowDirModal(true);}},
+            {label:T("btnEmployees"),  onClick:function(){setShowEmpModal(true);}},
+            {label:T("btnDevices"),    onClick:function(){setShowDevModal(true);}},
+            {label:T("btnExcel"),      onClick:function(){exportExcel(movements, phoneLines);}},
+          ].map(function(b,i){
+            return (
+              <button key={i} onClick={b.onClick}
+                style={{
+                  padding:"6px 12px",
+                  background: darkMode?"#565452":"#FFFFFF",
+                  border:"1px solid "+(darkMode?"#737170":"#E0DDD8"),
+                  borderRadius:7,
+                  color: darkMode?"#ECEAE6":"#3D3B38",
+                  fontSize:12,fontWeight:500,cursor:"pointer",
+                  whiteSpace:"nowrap",
+                  transition:"all .15s"
+                }}
+                onMouseEnter={function(e){e.currentTarget.style.background=darkMode?"#626060":"#F2F0EC";e.currentTarget.style.borderColor=darkMode?"#7A7876":"#CECCCA";}}
+                onMouseLeave={function(e){e.currentTarget.style.background=darkMode?"#565452":"#FFFFFF";e.currentTarget.style.borderColor=darkMode?"#737170":"#E0DDD8";}}>
+                {b.label}
+              </button>
+            );
+          })}
+
+          {/* CTA: Add movement — oculto en modo solo lectura o mientras carga */}
+          {!readonly && driveStatus !== "loading" && (
+            <button onClick={function(){setShowAdd(true);}}
+              style={{
+                padding:"7px 14px",
+                background:"#2D6A4F",border:"none",
+                borderRadius:7,
+                color:"#fff",fontSize:12,fontWeight:600,
+                cursor:"pointer",whiteSpace:"nowrap",
+                letterSpacing:"-.01em",
+                transition:"background .15s"
+              }}
+              onMouseEnter={function(e){e.currentTarget.style.background="#1B4332";}}
+              onMouseLeave={function(e){e.currentTarget.style.background="#2D6A4F";}}>
+              + {T("btnAddMov")}
+            </button>
+          )}
+          {readonly && (
+            <span style={{fontSize:11,padding:"5px 10px",borderRadius:7,
+              background:isDark()?"#3A3938":"#F3F4F6",
+              color:isDark()?"#8A8885":"#9B9892",border:"1px solid "+(isDark()?"#626060":"#E0DDD8")}}>
+              👁 Solo lectura
+            </span>
+          )}
+
+          {/* Drive sync indicator */}
+          {driveStatus === "loading" && (
+            <span style={{fontSize:11,display:"flex",alignItems:"center",gap:5,
+              color:isDark()?"#9CA3AF":"#6B7280"}}>
+              <span style={{display:"inline-block",width:7,height:7,borderRadius:"50%",
+                background:"#9CA3AF",animation:"pulse 1s infinite"}}/> Cargando…
+            </span>
+          )}
+          {driveStatus === "saving" && (
+            <span style={{fontSize:11,color:"#9B9892",display:"flex",alignItems:"center",gap:4}}>
+              <span style={{width:7,height:7,borderRadius:"50%",background:"#f59e0b",
+                animation:"pulse 1s infinite",display:"inline-block"}}/>
+              Guardando…
+            </span>
+          )}
+          {driveStatus === "ok" && (
+            <span style={{fontSize:11,color:"#16a34a",display:"flex",alignItems:"center",gap:4}}>
+              ☁ Drive ✓
+            </span>
+          )}
+          {driveStatus === "error" && (
+            <span style={{fontSize:11,color:"#b91c1c",display:"flex",alignItems:"center",gap:4}}
+              title="No se pudo guardar en Drive. Los cambios están guardados localmente.">
+              ⚠ Sin conexión Drive
+            </span>
+          )}
+          {/* Save */}
+          <button onClick={function(){
+            var filename = "APP_GESTIO_DE_DIPOSITIUS.html";
+            var newDB = JSON.stringify({movements:movements, employees:activeList, phoneLines:phoneLines});
+            var _srcEl = document.querySelector('script[type="text/babel"]');
+            if (!_srcEl) { alert("Error: no se encontró el código fuente de la app."); return; }
+            var babelSrc = _srcEl.textContent;
+            // Build clean head without Babel-injected compiled scripts
+            var headEl = document.head.cloneNode(true);
+            Array.from(headEl.querySelectorAll('script:not([src])')).forEach(function(s){ s.remove(); });
+            var head = headEl.outerHTML;
+            var dbBlock = '<script>const DB=' + newDB + ';<\/script>';
+            var babelBlock = '<script type="text/babel">\n' + babelSrc + '\n<\/script>';
+            var newSrc = '<!DOCTYPE html>\n<html lang="es">\n' + head + '\n<body>\n<div id="root"><\/div>\n' + dbBlock + '\n' + babelBlock + '\n<\/body>\n<\/html>';
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([newSrc], {type:"text/html;charset=utf-8"}));
+            a.download = filename;
+            document.body.appendChild(a); a.click();
+            setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 1000);
+          }}
+            style={{
+              padding:"7px 12px",
+              background: darkMode?"#565452":"#FFFFFF",border:"1px solid "+(darkMode?"#737170":"#E0DDD8"),
+              borderRadius:7,
+              color: darkMode?"#A09D98":"#6B6760",fontSize:12,fontWeight:500,
+              cursor:"pointer",whiteSpace:"nowrap",
+              transition:"all .15s"
+            }}
+            onMouseEnter={function(e){e.currentTarget.style.background=darkMode?"#626060":"#F2F0EC";}}
+            onMouseLeave={function(e){e.currentTarget.style.background=darkMode?"#565452":"#FFFFFF";}}>
+            {T("btnSave")}
+          </button>
+        </div>
+
+        {/* View tabs */}
+        <div style={{maxWidth:"100%",margin:"0 auto",padding:"0 28px",display:"flex",gap:0,overflowX:"auto",borderTop:"1px solid "+(darkMode?"#626060":"#F0EDE9"),background:darkMode?"#424140":"#FFFFFF"}}>
+          {VIEWS.map(function(v) {
+            var isAct = view === v.key;
+            return (
+              <button key={v.key} onClick={function(){setView(v.key);}}
+                style={{
+                  padding:"10px 14px",border:"none",cursor:"pointer",
+                  whiteSpace:"nowrap",background:"transparent",
+                  borderBottom:"2px solid "+(isAct?(darkMode?"#4ABA84":"#2D6A4F"):"transparent"),
+                  color:isAct?(darkMode?"#4ABA84":"#2D6A4F"):(darkMode?"#A09D98":"#6B6760"),
+                  fontWeight:isAct?600:400,fontSize:12.5,
+                  display:"flex",alignItems:"center",gap:6,
+                  transition:"all .12s",flexShrink:0,
+                  fontFamily:"inherit",
+                }}>
+                <span style={{opacity:isAct?1:.75, color: v.iconColor || 'inherit'}}>{v.icon}</span>
+                {v.label}
+                <span style={{
+                  background:isAct?(darkMode?"#4ABA84":"#2D6A4F"):(darkMode?"#565452":"#ECEAE6"),
+                  color:isAct?"#fff":(darkMode?"#A0A0A0":"#9B9892"),
+                  borderRadius:20,padding:"1px 7px",
+                  fontSize:10,fontWeight:600,
+                  lineHeight:"16px",display:"inline-block",
+                  minWidth:20,textAlign:"center",
+                }}>
+                  {v.count||0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{maxWidth:"100%",margin:"0 auto",padding:"20px 28px"}}>
+        {view === "empleados" && <ViewEmpleados devices={devices} movements={movements} deviceHistory={deviceHistory} onDeviceClick={setSelectedSerie} onAddMov={openAdd}/>}
+        {view === "movimientos" && <ViewMovimientos movements={movements} deviceHistory={deviceHistory} onDeviceClick={setSelectedSerie} onUpdate={updateMovement} onDelete={deleteMovement} onUpdateActiveList={updateActiveList} activeList={activeList} readonly={readonly}/>}
+        {activeGrupo && <ViewGrupo grupo={activeGrupo} devices={devices} deviceHistory={deviceHistory} onDeviceClick={setSelectedSerie}/>}
+        <div style={{textAlign:"center",padding:"16px 0 4px",fontSize:11,color:"#B0ADA8",letterSpacing:".03em"}}>
+          {devices.length} dispositivos · {movements.length} movimientos
+        </div>
+      </div>
+
+      {showChat && (
+        <ChatPanel
+          onClose={function(){setShowChat(false);}}
+          movements={movements}
+          devices={devices}
+        />
+      )}
+      {selectedSerie && (
+        <HistoryModal serie={selectedSerie} history={deviceHistory}
+          onClose={function(){setSelectedSerie(null);}} onUpdate={updateMovement} onDelete={deleteMovement}
+          onAdd={readonly ? null : function(s,cur){setSelectedSerie(null);openAdd(s,cur);}}
+          readonly={readonly}/>
+      )}
+      {showAdd && !readonly && <AddModal onSave={addMovement} onClose={function(){setShowAdd(false);setAddPreFill(null);}} allMovements={movements} preFill={addPreFill}/> }
+      {showDevModal && (
+        <DevicesModal
+          devices={devices}
+          deviceHistory={deviceHistory}
+          onClose={function(){setShowDevModal(false);}}
+          onDeviceClick={function(s){setSelectedSerie(s);setShowDevModal(false);}}
+          onAddMovement={addMovement}
+        />
+      )}
+      {showEmpModal && (
+        <EmployeesModal
+          movements={movements}
+          onClose={function(){setShowEmpModal(false);}}
+          onSave={function(newList) {
+            updateActiveList(newList);
+          }}
+        />
+      )}
+      {showDirModal && (
+        <PhoneDirectoryModal
+          movements={movements}
+          onClose={KIOSK_DIR ? null : function(){setShowDirModal(false);}}
+          onOpenLines={function(){setShowDirModal(false);setShowPhoneLinesModal(true);}}
+          phoneLinesReady={driveLoaded && phoneLines.length > 0 && driveStatus !== "loading"}
+        />
+      )}
+      {showPhoneLinesModal && (
+        <PhoneLinesModal
+          phoneLines={phoneLines}
+          movements={movements}
+          onClose={function(){setShowPhoneLinesModal(false); if (KIOSK_DIR) setShowDirModal(true);}}
+          onSave={readonly ? null : function(newLines){updatePhoneLines(newLines);}}
+          readonly={readonly}
+          driveLoaded={driveLoaded}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─── PhoneDirectoryModal ────────────────────────────────────────────────────
+function PhoneDirectoryModal(props) {
+  var movements = props.movements;
+  var onClose = props.onClose;
+  var onOpenLines = props.onOpenLines;
+  var phoneLinesReady = props.phoneLinesReady !== false;
+
+  // Build directory: for each ACTIVE person with tipo_empleado, find last MOVIL movement with linea+ext
+  var dirMap = {};
+  movements.forEach(function(m) {
+    if (!m.tipo_empleado || !m.titular) return;
+    if (m.tipo_dispositivo !== 'MOVIL') return;
+    if (!m.linea && !m.ext) return;
+    if (!isActive(m.titular)) return; // solo empleados activos
+    var key = norm(m.titular);
+    var existing = dirMap[key];
+    if (!existing || m.id > existing.id) {
+      dirMap[key] = m;
+    }
+  });
+
+  // Group by tipo_empleado category
+  var GROUP_XOFER_PROD = ['XÒFER', 'PRODUCCIÓ', 'PRODUCCIÓN'];
+  var GROUP_OFICINA_COM = ['OFICINA', 'COMERCIAL', 'CENTRALITA', 'COMPRAS'];
+
+  function categorize(te) {
+    var t = (te || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if (t === 'XOFER') return 'xofer';
+    return 'oficina';
+  }
+
+  var xoferRows = [];
+  var oficinaRows = [];
+
+  Object.values(dirMap).forEach(function(m) {
+    var row = {name: m.titular, linea: m.linea || '', ext: m.ext || '', tipo: m.tipo_empleado};
+    if (categorize(m.tipo_empleado) === 'xofer') xoferRows.push(row);
+    else oficinaRows.push(row);
+  });
+
+  xoferRows.sort(function(a,b){return a.name.localeCompare(b.name);});
+  oficinaRows.sort(function(a,b){
+    var ta = (a.tipo||'').localeCompare(b.tipo||'');
+    return ta !== 0 ? ta : a.name.localeCompare(b.name);
+  });
+
+  function formatLinea(l) {
+    if (!l) return '—';
+    var s = l.toString().replace(/\D/g,'');
+    if (s.length === 9) return s.slice(0,3)+'.'+s.slice(3,6)+'.'+s.slice(6);
+    return l;
+  }
+
+  function printGroup(group) {
+    var rows = group === 'xofer' ? xoferRows : oficinaRows;
+    var title = group === 'xofer' ? T('dirGroupXofer') : T('dirGroupOficina');
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+title+'</title><style>';
+    html += 'body{font-family:Arial,sans-serif;margin:20px;} ';
+    html += 'h2{text-align:center;font-size:14px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;} ';
+    html += 'table{width:100%;border-collapse:collapse;} ';
+    html += 'th{background:#1e293b;color:#fff;padding:5px 8px;text-align:left;font-size:11px;font-weight:700;} ';
+    html += 'td{padding:3px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;} ';
+    html += 'tr:nth-child(even) td{background:#f8fafc;} ';
+    html += '@media print{body{margin:10px;} @page{margin:10mm;size:A4;}} ';
+    html += '</style></head><body>';
+    html += '<h2>'+title+'</h2>';
+    html += '<table><thead><tr><th>'+T('dirWorker')+'</th><th>'+T('dirLine')+'</th><th>'+T('dirExt')+'</th></tr></thead><tbody>';
+    rows.forEach(function(r) {
+      html += '<tr><td>'+r.name+'</td><td>'+formatLinea(r.linea)+'</td><td>'+(r.ext||'—')+'</td></tr>';
+    });
+    html += '</tbody></table></body></html>';
+    var win = window.open('', '_blank');
+    if (!win) { alert('Permite las ventanas emergentes para imprimir.'); return; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(function() { win.print(); win.close(); }, 400);
+  }
+
+
+  var dark = isDark();
+  var ovStyle = {position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,.6)',zIndex:3000,display:'flex',alignItems:'center',justifyContent:'center'};
+  var boxStyle = {background:dark?'var(--c-surface)':'#fff',borderRadius:12,width:'96%',maxWidth:960,maxHeight:'90vh',display:'flex',flexDirection:'column',overflow:'hidden',boxShadow:'0 20px 60px rgba(0,0,0,.5)'};
+
+  function Table(rows, group) {
+    return (
+      <div style={{flex:1,overflowY:'auto',padding:'0 12px 12px'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 16px',background:dark?'var(--c-bg)':'#f1f5f9',borderBottom:'1px solid '+(dark?'var(--c-border)':'#e2e8f0')}}>
+          <span style={{fontWeight:700,fontSize:13,color:'var(--c-text)'}}>{group === 'xofer' ? T("dirGroupXofer") : T("dirGroupOficina")} <span style={{color:'var(--c-text2)',fontWeight:400}}>({rows.length})</span></span>
+          <button onClick={function(){printGroup(group);}}
+            style={{padding:'5px 14px',background:dark?'var(--c-border2)':'#1e293b',border:'none',borderRadius:6,color:'#fff',fontSize:12,fontWeight:700,cursor:'pointer'}}>
+            {T("dirPrint")}
+          </button>
+        </div>
+        <table style={{width:'auto',minWidth:'100%',borderCollapse:'collapse',fontSize:12,tableLayout:'auto'}}>
+          <thead>
+            <tr style={{background:dark?'var(--c-border)':'#1e293b'}}>
+              <th style={{padding:'6px 10px',textAlign:'left',color:dark?'var(--c-text)':'#e2e8f0',fontWeight:600}}>{T("dirWorker")}</th>
+              <th style={{padding:'6px 10px',textAlign:'left',color:dark?'var(--c-text)':'#e2e8f0',fontWeight:600}}>{T("dirLine")}</th>
+              <th style={{padding:'6px 10px',textAlign:'left',color:dark?'var(--c-text)':'#e2e8f0',fontWeight:600}}>{T("dirExt")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(function(r, i) {
+              return (
+                <tr key={r.name} style={{background: i%2===0 ? (dark?'var(--c-surface)':'#fff') : (dark?'var(--c-bg)':'#f8fafc')}}>
+                  <td style={{padding:'4px 10px',whiteSpace:'nowrap',borderBottom:'1px solid '+(dark?'var(--c-border)':'#f0f0f0'),color:'var(--c-text)'}}>{r.name}</td>
+                  <td style={{padding:'4px 10px',whiteSpace:'nowrap',borderBottom:'1px solid '+(dark?'var(--c-border)':'#f0f0f0'),fontFamily:'monospace',color:'var(--c-text)'}}>{formatLinea(r.linea)}</td>
+                  <td style={{padding:'4px 10px',whiteSpace:'nowrap',borderBottom:'1px solid '+(dark?'var(--c-border)':'#f0f0f0'),color:'var(--c-text)'}}>{r.ext || '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  return (
+    <div style={ovStyle} >
+      <div style={Object.assign({}, boxStyle, {padding: 0})}>
+        <div style={{background:dark?'var(--c-bg)':'#FFFFFF',padding:'16px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',borderBottom:'1px solid '+(dark?'var(--c-border)':'#E8E4DE')}}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <span style={{color:'var(--c-text)',fontWeight:600,fontSize:15}}>{T("dirTitle")}</span>
+            {onOpenLines && (
+              <button onClick={phoneLinesReady ? onOpenLines : function(){}}
+                style={{padding:'5px 12px',background:dark?'#2E4D3E':'#EBF5F0',border:'1px solid '+(dark?'#3A5C4A':'#C7E5D8'),
+                  borderRadius:6,color:phoneLinesReady?(dark?'#4ABA84':'#2D6A4F'):'#9CA3AF',fontSize:11,fontWeight:600,
+                  cursor:phoneLinesReady?'pointer':'default',display:'flex',alignItems:'center',gap:5,
+                  opacity:phoneLinesReady?1:0.6}}>
+                {phoneLinesReady ? '🔑 Códigos PIN/PUK' : '⏳ Cargando...'}
+              </button>
+            )}
+          </div>
+          {onClose && (<button onClick={onClose} style={{background:dark?'var(--c-border)':'#F2F0EC',border:'1px solid '+(dark?'var(--c-border2)':'#E8E4DE'),borderRadius:6,color:'var(--c-text2)',fontSize:16,fontWeight:400,cursor:'pointer',padding:'2px 10px'}}>✕</button>)}
+        </div>
+        <div style={{display:'flex',flex:1,overflowY:'auto',overflowX:'hidden',flexWrap:'wrap',gap:0}}>
+          <div style={{flex:'1 1 280px',minWidth:280,display:'flex',flexDirection:'column',borderRight:'2px solid '+(dark?'var(--c-border)':'#e2e8f0'),borderBottom:'2px solid '+(dark?'var(--c-border)':'#e2e8f0')}}>
+            {Table(xoferRows, 'xofer')}
+          </div>
+          <div style={{flex:'1 1 280px',minWidth:280,display:'flex',flexDirection:'column'}}>
+            {Table(oficinaRows, 'oficina')}
+          </div>
+        </div>
+        <div style={{padding:'10px 16px',background:dark?'var(--c-bg)':'#f8fafc',borderTop:'1px solid '+(dark?'var(--c-border)':'#e2e8f0'),fontSize:11,color:'var(--c-text2)'}}>
+          {T("dirFooter")}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ─── PhoneLinesModal ────────────────────────────────────────────────────────
+function PhoneLinesModal(props) {
+  var phoneLines = props.phoneLines;
+  var movements = props.movements;
+  var onClose = props.onClose;
+  var onSave = props.onSave;
+  var readonly = props.readonly || false;
+  var driveLoaded = props.driveLoaded !== false;
+
+  var [lines, setLines] = React.useState(function(){ return phoneLines.map(function(l){ return Object.assign({},l); }); });
+  var [search, setSearch] = React.useState('');
+  var [dirty, setDirty] = React.useState(false);
+
+  // Sincronizar cuando Drive carga las líneas después de que el modal ya estaba abierto
+  React.useEffect(function() {
+    if (phoneLines.length > 0 && lines.length === 0) {
+      setLines(phoneLines.map(function(l){ return Object.assign({},l); }));
+    }
+  }, [phoneLines.length]);
+
+  var dark = isDark();
+
+  // Build map linea -> titular actual
+  // lineaToTitular: {linea -> {current, last}}
+  // current = empleado activo que tiene la línea ahora
+  // last = último empleado que la tuvo (si ya no está asignada)
+  var lineaToTitular = React.useMemo(function() {
+    var map = {};
+    var sorted = movements.slice().sort(function(a,b){
+      var fd = (a.fecha||'').localeCompare(b.fecha||'');
+      return fd !== 0 ? fd : a.id - b.id;
+    });
+    // Primero construir el último movimiento con tipo_empleado por línea
+    sorted.forEach(function(m) {
+      if (!m.tipo_empleado || !m.linea) return;
+      if (m.tipo_dispositivo !== 'MOVIL') return;
+      var l = (m.linea||'').toString().replace(/\s/g,'');
+      map[l] = {last: m.titular || '', current: null};
+    });
+    // Ahora ver cuales están actualmente asignadas (último movimiento es entrega activa)
+    var activeList = ACTIVE_LIST.slice();
+    Object.keys(map).forEach(function(l) {
+      // Buscar el movimiento más reciente de esta línea
+      var movsLinea = movements.filter(function(m){
+        return m.linea && (m.linea||'').toString().replace(/\s/g,'') === l && m.tipo_empleado;
+      }).sort(function(a,b){ return (b.fecha||'').localeCompare(a.fecha||'') || b.id - a.id; });
+      if (movsLinea.length > 0) {
+        var last = movsLinea[0];
+        // Es activo si el empleado está en la lista activa
+        var isActive = activeList.some(function(e){ 
+          return e.toLowerCase() === (last.titular||'').toLowerCase(); 
+        });
+        if (isActive) map[l].current = last.titular;
+      }
+    });
+    return map;
+  }, [movements]);
+
+  function fmtLinea(l) {
+    if (!l) return '—';
+    var s = l.toString().replace(/\D/g,'');
+    if (s.length === 9) return s.slice(0,3)+'.'+s.slice(3,6)+'.'+s.slice(6);
+    return l;
+  }
+
+  var filtered = React.useMemo(function() {
+    if (!search.trim()) return lines;
+    var q = norm(search);
+    return lines.filter(function(l) {
+      var titularInfo = lineaToTitular[(l.linea||'').toString().replace(/\s/g,'')] || {};
+      var titular = titularInfo.current || titularInfo.last || '';
+      return norm(l.linea||'').indexOf(q) !== -1 ||
+             norm(l.ext||'').indexOf(q) !== -1 ||
+             norm(titular).indexOf(q) !== -1 ||
+             norm(l.tarifa||'').indexOf(q) !== -1;
+    });
+  }, [lines, search, lineaToTitular]);
+
+  function updateLine(linea, field, value) {
+    setLines(function(prev) {
+      return prev.map(function(l) {
+        if (l.linea === linea) return Object.assign({}, l, {[field]: value});
+        return l;
+      });
+    });
+    setDirty(true);
+  }
+
+  function handleSave() {
+    onSave(lines);
+    setDirty(false);
+    onClose();
+  }
+
+  var ovStyle = {position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,.6)',zIndex:3100,display:'flex',alignItems:'center',justifyContent:'center'};
+  var boxStyle = {background:dark?'var(--c-surface)':'#fff',borderRadius:12,width:'96%',maxWidth:1100,maxHeight:'90vh',display:'flex',flexDirection:'column',overflow:'hidden',boxShadow:'0 20px 60px rgba(0,0,0,.5)'};
+  var thStyle = {padding:'7px 10px',textAlign:'left',background:dark?'#565452':'#1E293B',color:'#e2e8f0',fontWeight:700,fontSize:11,letterSpacing:'.04em',textTransform:'uppercase',whiteSpace:'nowrap'};
+  var tdStyle = {padding:'4px 6px',borderBottom:'1px solid '+(dark?'var(--c-border)':'#f0f0f0'),fontSize:11.5,verticalAlign:'middle',whiteSpace:'nowrap'};
+  var inpStyle = {width:'100%',padding:'3px 6px',border:'1px solid '+(dark?'#626060':'#d1d5db'),borderRadius:4,background:dark?'var(--c-bg)':'#fff',color:'var(--c-text)',fontSize:11.5,fontFamily:'monospace',outline:'none'};
+
+  var EDITABLE_FIELDS = [
+    {key:'sim',  label:'SIM',  w:140},
+    {key:'pin1', label:'PIN1', w:60},
+    {key:'pin2', label:'PIN2', w:60},
+    {key:'puk1', label:'PUK1', w:80},
+    {key:'puk2', label:'PUK2', w:80},
+  ];
+
+  return (
+    <div style={ovStyle} >
+      <div style={Object.assign({}, boxStyle, {padding: 0})}>
+        {/* Header */}
+        <div style={{background:dark?'var(--c-bg)':'#FFFFFF',padding:'14px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',borderBottom:'1px solid '+(dark?'var(--c-border)':'#E8E4DE'),flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <span style={{fontSize:15,fontWeight:700,color:'var(--c-text)'}}>🔑 Códigos PIN/PUK de líneas</span>
+            <span style={{fontSize:11,color:'var(--c-text2)',background:dark?'var(--c-border)':'#F0EDE9',padding:'2px 8px',borderRadius:10}}>{lines.length} líneas</span>
+            {dirty && <span style={{fontSize:11,color:'#d97706',background:'#fef3c7',padding:'2px 8px',borderRadius:10,border:'1px solid #fcd34d'}}>● Cambios sin guardar</span>}
+          </div>
+          <div style={{display:'flex',gap:8,alignItems:'center'}}>
+            <input value={search} onChange={function(e){setSearch(e.target.value);}}
+              placeholder="Buscar línea, empleado, ext..."
+              style={{padding:'5px 10px',border:'1px solid '+(dark?'var(--c-border2)':'#d1d5db'),borderRadius:6,fontSize:12,width:220,outline:'none',background:dark?'var(--c-surface)':'#fff',color:'var(--c-text)'}}/>
+            <button onClick={onClose} style={{background:dark?'var(--c-border)':'#F2F0EC',border:'1px solid '+(dark?'var(--c-border2)':'#E8E4DE'),borderRadius:6,color:'var(--c-text2)',fontSize:16,cursor:'pointer',padding:'2px 10px'}}>✕</button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div style={{flex:1,overflowY:'auto',overflowX:'auto',padding:'0 16px 16px'}}>
+          <table style={{width:'auto',minWidth:'100%',borderCollapse:'collapse',fontSize:12,tableLayout:'auto'}}>
+            <thead>
+              <tr>
+                <th style={Object.assign({},thStyle,{position:'sticky',top:0,zIndex:1,width:180})}>Empleado</th>
+                <th style={Object.assign({},thStyle,{position:'sticky',top:0,zIndex:1,width:110})}>Línea</th>
+                <th style={Object.assign({},thStyle,{position:'sticky',top:0,zIndex:1,width:55})}>Ext.</th>
+                <th style={Object.assign({},thStyle,{position:'sticky',top:0,zIndex:1})}>Tarifa</th>
+
+                {EDITABLE_FIELDS.map(function(f){
+                  return <th key={f.key} style={Object.assign({},thStyle,{position:'sticky',top:0,zIndex:1,width:f.w,background:'#1B4332'})}>{f.label} ✏️</th>;
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {!driveLoaded && phoneLines.length === 0 && (
+                <tr><td colSpan={9} style={{textAlign:'center',padding:'40px',color:'var(--c-text3)',fontSize:13}}>
+                  ⏳ Cargando datos de Drive...
+                </td></tr>
+              )}
+              {driveLoaded && filtered.length === 0 && (
+                <tr><td colSpan={9} style={{textAlign:'center',padding:'40px',color:'var(--c-text3)',fontSize:13}}>
+                  No se encontraron líneas
+                </td></tr>
+              )}
+              {filtered.map(function(pl, i) {
+                var lNorm = (pl.linea||'').toString().replace(/\s/g,'');
+                var titularInfo = lineaToTitular[lNorm] || {current: null, last: null};
+                var current = titularInfo.current;
+                var last = titularInfo.last;
+                var isCentralita = (pl.tarifa||'').indexOf('Centralita') !== -1 || (pl.tarifa||'').indexOf('Cabecera') !== -1;
+                var rowBg = isCentralita ? (dark?'#2A2A2A':'#F3F4F6') : (i%2===0 ? (dark?'var(--c-surface)':'#fff') : (dark?'var(--c-bg)':'#f8fafc'));
+                return (
+                  <tr key={pl.linea} style={{background:rowBg,opacity:isCentralita?0.6:1}}>
+                    <td style={Object.assign({},tdStyle,{
+                      fontWeight: current ? 600 : 400,
+                      color: current ? 'var(--c-text)' : (last ? (dark?'#6B7280':'#9CA3AF') : 'var(--c-text3)'),
+                      fontStyle: (current || last) ? 'normal' : 'italic'
+                    })}>
+                      {current || (last ? last : '— sin asignar —')}
+                    </td>
+                    <td style={Object.assign({},tdStyle,{fontFamily:'monospace',fontWeight:600,color:'var(--c-text)'})}>{fmtLinea(pl.linea)}</td>
+                    <td style={Object.assign({},tdStyle,{fontFamily:'monospace',color:'var(--c-text2)'})}>{pl.ext||'—'}</td>
+                    <td style={Object.assign({},tdStyle,{color:isCentralita?(dark?'#6B7280':'#9CA3AF'):'var(--c-text2)',fontSize:11})}>{pl.tarifa||'—'}</td>
+
+                    {EDITABLE_FIELDS.map(function(f){
+                      return (
+                        <td key={f.key} style={Object.assign({},tdStyle,{background:dark?'#2A3A30':'#F0FBF5'})}>
+                          <input
+                            value={pl[f.key] || (f.key === 'sim' && !readonly ? '' : '')}
+                            placeholder={f.key === 'sim' ? '3456-' : ''}
+                            readOnly={readonly}
+                            onFocus={f.key === 'sim' && !readonly ? function(e){ if(!e.target.value) updateLine(pl.linea,'sim','3456-'); } : undefined}
+                            onChange={readonly ? function(){} : function(e){updateLine(pl.linea,f.key,e.target.value);}}
+                            style={inpStyle}
+                            maxLength={17}
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer */}
+        <div style={{padding:'10px 20px',background:dark?'var(--c-bg)':'#f8fafc',borderTop:'1px solid '+(dark?'var(--c-border)':'#e2e8f0'),display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+          <div style={{fontSize:11,color:'var(--c-text2)'}}>
+            Edita los campos PIN/PUK directamente en la tabla. Los cambios se guardan en la app y se incluyen en el Excel.
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <button onClick={onClose} style={{padding:'7px 16px',border:'1px solid '+(dark?'var(--c-border2)':'#d1d5db'),borderRadius:6,background:dark?'var(--c-surface)':'#fff',color:'var(--c-text)',cursor:'pointer',fontSize:12}}>Cancelar</button>
+            {!readonly && (
+              <button onClick={handleSave} style={{padding:'7px 20px',border:'none',borderRadius:6,background:'#2D6A4F',color:'#fff',cursor:'pointer',fontSize:12,fontWeight:700}}>
+                💾 Guardar cambios
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Login ────────────────────────────────────────────────────────────────────
+var APP_PASSWORD_HASH       = "ef485eb67ac89238a4fede745a0ae94c"; // md5 de "Editar" — admin
+var APP_PASSWORD_HASH_READ  = "5d66b490c176207205c41d1ada40ab4c"; // md5 de "Consultar" — solo lectura
+var APP_PASSWORD_HASH_LINES = "3815d1a7a0b905bc246b12f66a83f0ca"; // md5 de "Lineas" — solo Directorio/PIN-PUK
+
+function _md5(str) {
+  function safeAdd(x,y){var l=(x&0xffff)+(y&0xffff);return(((x>>16)+(y>>16)+(l>>16))<<16)|(l&0xffff);}
+  function bitRotateLeft(num,cnt){return(num<<cnt)|(num>>>(32-cnt));}
+  function md5cmn(q,a,b,x,s,t){return safeAdd(bitRotateLeft(safeAdd(safeAdd(a,q),safeAdd(x,t)),s),b);}
+  function md5ff(a,b,c,d,x,s,t){return md5cmn((b&c)|((~b)&d),a,b,x,s,t);}
+  function md5gg(a,b,c,d,x,s,t){return md5cmn((b&d)|(c&(~d)),a,b,x,s,t);}
+  function md5hh(a,b,c,d,x,s,t){return md5cmn(b^c^d,a,b,x,s,t);}
+  function md5ii(a,b,c,d,x,s,t){return md5cmn(c^(b|(~d)),a,b,x,s,t);}
+  function str2binl(s){var b=[];for(var i=0;i<s.length*8;i+=8)b[i>>5]|=(s.charCodeAt(i/8)&0xff)<<(i%32);return b;}
+  function binl2hex(b){var h="0123456789abcdef",r="";for(var i=0;i<b.length*4;i++)r+=h[(b[i>>2]>>((i%4)*8+4))&0xf]+h[(b[i>>2]>>((i%4)*8))&0xf];return r;}
+  function binlMD5(x,len){
+    x[len>>5]|=0x80<<(len%32);x[(((len+64)>>>9)<<4)+14]=len;
+    var a=1732584193,b=-271733879,c=-1732584194,d=271733878;
+    for(var i=0;i<x.length;i+=16){
+      var oa=a,ob=b,oc=c,od=d;
+      a=md5ff(a,b,c,d,x[i],7,-680876936);d=md5ff(d,a,b,c,x[i+1],12,-389564586);c=md5ff(c,d,a,b,x[i+2],17,606105819);b=md5ff(b,c,d,a,x[i+3],22,-1044525330);
+      a=md5ff(a,b,c,d,x[i+4],7,-176418897);d=md5ff(d,a,b,c,x[i+5],12,1200080426);c=md5ff(c,d,a,b,x[i+6],17,-1473231341);b=md5ff(b,c,d,a,x[i+7],22,-45705983);
+      a=md5ff(a,b,c,d,x[i+8],7,1770035416);d=md5ff(d,a,b,c,x[i+9],12,-1958414417);c=md5ff(c,d,a,b,x[i+10],17,-42063);b=md5ff(b,c,d,a,x[i+11],22,-1990404162);
+      a=md5ff(a,b,c,d,x[i+12],7,1804603682);d=md5ff(d,a,b,c,x[i+13],12,-40341101);c=md5ff(c,d,a,b,x[i+14],17,-1502002290);b=md5ff(b,c,d,a,x[i+15],22,1236535329);
+      a=md5gg(a,b,c,d,x[i+1],5,-165796510);d=md5gg(d,a,b,c,x[i+6],9,-1069501632);c=md5gg(c,d,a,b,x[i+11],14,643717713);b=md5gg(b,c,d,a,x[i],20,-373897302);
+      a=md5gg(a,b,c,d,x[i+5],5,-701558691);d=md5gg(d,a,b,c,x[i+10],9,38016083);c=md5gg(c,d,a,b,x[i+15],14,-660478335);b=md5gg(b,c,d,a,x[i+4],20,-405537848);
+      a=md5gg(a,b,c,d,x[i+9],5,568446438);d=md5gg(d,a,b,c,x[i+14],9,-1019803690);c=md5gg(c,d,a,b,x[i+3],14,-187363961);b=md5gg(b,c,d,a,x[i+8],20,1163531501);
+      a=md5gg(a,b,c,d,x[i+13],5,-1444681467);d=md5gg(d,a,b,c,x[i+2],9,-51403784);c=md5gg(c,d,a,b,x[i+7],14,1735328473);b=md5gg(b,c,d,a,x[i+12],20,-1926607734);
+      a=md5hh(a,b,c,d,x[i+5],4,-378558);d=md5hh(d,a,b,c,x[i+8],11,-2022574463);c=md5hh(c,d,a,b,x[i+11],16,1839030562);b=md5hh(b,c,d,a,x[i+14],23,-35309556);
+      a=md5hh(a,b,c,d,x[i+1],4,-1530992060);d=md5hh(d,a,b,c,x[i+4],11,1272893353);c=md5hh(c,d,a,b,x[i+7],16,-155497632);b=md5hh(b,c,d,a,x[i+10],23,-1094730640);
+      a=md5hh(a,b,c,d,x[i+13],4,681279174);d=md5hh(d,a,b,c,x[i],11,-358537222);c=md5hh(c,d,a,b,x[i+3],16,-722521979);b=md5hh(b,c,d,a,x[i+6],23,76029189);
+      a=md5hh(a,b,c,d,x[i+9],4,-640364487);d=md5hh(d,a,b,c,x[i+12],11,-421815835);c=md5hh(c,d,a,b,x[i+15],16,530742520);b=md5hh(b,c,d,a,x[i+2],23,-995338651);
+      a=md5ii(a,b,c,d,x[i],6,-198630844);d=md5ii(d,a,b,c,x[i+7],10,1126891415);c=md5ii(c,d,a,b,x[i+14],15,-1416354905);b=md5ii(b,c,d,a,x[i+5],21,-57434055);
+      a=md5ii(a,b,c,d,x[i+12],6,1700485571);d=md5ii(d,a,b,c,x[i+3],10,-1894986606);c=md5ii(c,d,a,b,x[i+10],15,-1051523);b=md5ii(b,c,d,a,x[i+1],21,-2054922799);
+      a=md5ii(a,b,c,d,x[i+8],6,1873313359);d=md5ii(d,a,b,c,x[i+15],10,-30611744);c=md5ii(c,d,a,b,x[i+6],15,-1560198380);b=md5ii(b,c,d,a,x[i+13],21,1309151649);
+      a=md5ii(a,b,c,d,x[i+4],6,-145523070);d=md5ii(d,a,b,c,x[i+11],10,-1120210379);c=md5ii(c,d,a,b,x[i+2],15,718787259);b=md5ii(b,c,d,a,x[i+9],21,-343485551);
+      a=safeAdd(a,oa);b=safeAdd(b,ob);c=safeAdd(c,oc);d=safeAdd(d,od);
+    }
+    return [a,b,c,d];
+  }
+  var s = unescape(encodeURIComponent(str));
+  return binl2hex(binlMD5(str2binl(s),s.length*8));
+}
+
+function LoginScreen(props) {
+  var [pwd, setPwd] = useState("");
+  var [error, setError] = useState(false);
+  var dark = isDark();
+
+  function handleSubmit() {
+    if (_md5(pwd) === APP_PASSWORD_HASH) {
+      try { sessionStorage.setItem("app_auth","admin"); } catch(e){}
+      props.onLogin("admin");
+    } else if (_md5(pwd) === APP_PASSWORD_HASH_READ) {
+      try { sessionStorage.setItem("app_auth","readonly"); } catch(e){}
+      props.onLogin("readonly");
+    } else if (_md5(pwd) === APP_PASSWORD_HASH_LINES) {
+      try { sessionStorage.setItem("app_auth","lineas"); } catch(e){}
+      props.onLogin("lineas");
+    } else {
+      setError(true);
+      setPwd("");
+      setTimeout(function(){ setError(false); }, 2000);
+    }
+  }
+
+  return (
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",
+      background: dark ? "var(--c-bg)" : "#F9F8F5"}}>
+      <div style={{background: dark ? "var(--c-surface)" : "#fff",borderRadius:16,
+        padding:"40px 36px",width:"100%",maxWidth:340,
+        boxShadow:"0 8px 32px rgba(0,0,0,.12)",textAlign:"center"}}>
+        <div style={{width:68,height:68,borderRadius:16,background:"#40916C",
+          margin:"0 auto 20px",display:"flex",alignItems:"center",justifyContent:"center",fontSize:34}}>
+          🔒
+        </div>
+        <div style={{fontSize:20,fontWeight:800,color: dark ? "var(--c-text)" : "#1A1916",marginBottom:6}}>
+          Gestió de Dispositius
+        </div>
+        <div style={{fontSize:13,color:"#9B9892",marginBottom:28}}>
+          Introdueix la contrasenya per accedir
+        </div>
+        <input type="password" value={pwd}
+          onChange={function(e){ setPwd(e.target.value); setError(false); }}
+          onKeyDown={function(e){ if(e.key==="Enter") handleSubmit(); }}
+          placeholder="Contrasenya" autoFocus
+          style={{width:"100%",padding:"11px 14px",borderRadius:8,fontSize:15,
+            boxSizing:"border-box",marginBottom:error?8:14,outline:"none",
+            border:"2px solid "+(error?"#ef4444": dark?"var(--c-border)":"#e5e7eb"),
+            background: dark?"var(--c-bg)":"#F9F8F5",
+            color: dark?"var(--c-text)":"#1A1916"}}/>
+        {error && <div style={{fontSize:12,color:"#ef4444",marginBottom:10}}>Contrasenya incorrecta</div>}
+        <button onClick={handleSubmit}
+          style={{width:"100%",padding:"11px",border:"none",borderRadius:8,
+            background:"#2D6A4F",color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer"}}>
+          Accedir
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Root() {
+  var _authStored = "";
+  try { _authStored = sessionStorage.getItem("app_auth")||""; } catch(e){}
+  // Compatibilidad con versión anterior que guardaba "1"
+  if (_authStored === "1") _authStored = "admin";
+  var _validModes = ["admin","readonly","lineas"];
+  var [auth, setAuth] = useState(_validModes.indexOf(_authStored) !== -1 ? _authStored : "");
+  if (!auth) return <LoginScreen onLogin={function(mode){ setAuth(mode); }}/>;
+  // La contraseña "Lineas" fuerza el modo kiosco (solo Directorio/PIN-PUK) esté o no en la URL
+  if (auth === "lineas") KIOSK_DIR = true;
+  return <App readonly={auth === "readonly" || auth === "lineas"}/>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Root/>);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+</body>
+</html>
